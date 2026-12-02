@@ -1972,6 +1972,16 @@ class ApiFacade {
     stop.latitud = Number(deliveryData.latitud || stop.latitud || 19.432608);
     stop.longitud = Number(deliveryData.longitud || stop.longitud || -99.133209);
     stop.observaciones = deliveryData.observaciones || stop.observaciones;
+    if (Array.isArray(deliveryData.folios_cedi_capturados)) {
+      stop.folios_cedi_capturados = deliveryData.folios_cedi_capturados;
+      // Sincronizar también en el lote de facturas Coppel
+      (db.coppel_facturas_lote || []).forEach(fac => {
+        const match = deliveryData.folios_cedi_capturados.find(f => f.serie_c_folio === fac.serie_c_folio);
+        if (match && match.folio_comprobante_cedi) {
+          fac.folio_comprobante_cedi = match.folio_comprobante_cedi;
+        }
+      });
+    }
 
     const pldRecord = {
       id_evidencia: (db.pld_evidencias_entrega?.length || 0) + 1,
@@ -2527,6 +2537,63 @@ class ApiFacade {
     );
 
     return nc;
+  }
+
+  // =========================================================================
+  // MÓDULO 5 AVANZADO: COPPEL COMMAND CENTER (3 CEDIS, FIX 3 FUENTES, SERIE C)
+  // =========================================================================
+  async getCoppelCedisReceptores() {
+    const db = this._getDB();
+    return db.coppel_cedis_receptores || [];
+  }
+
+  async getCoppelDirtyExcelRaw(semanaFilter = '') {
+    const db = this._getDB();
+    const raw = db.coppel_dirty_excel_raw || [];
+    if (!semanaFilter) return raw;
+    return raw.filter(r => r.semana === semanaFilter || r.pedido === semanaFilter);
+  }
+
+  async getCoppelFacturasLote(orderId = 'COP-2026-W42') {
+    const db = this._getDB();
+    return (db.coppel_facturas_lote || []).filter(f => !orderId || f.order_id === orderId);
+  }
+
+  async updateCoppelFixRates(kitcoUsd, westMetalUsd, dofTcMxn) {
+    await this._simulateNetwork(100);
+    const db = this._getDB();
+    const maxHoy = Math.max(Number(kitcoUsd) || 0, Number(westMetalUsd) || 0);
+    db.metal_rates.kitco_spot_high_usd = Number(kitcoUsd);
+    db.metal_rates.west_metal_fix_pm_usd = Number(westMetalUsd);
+    db.metal_rates.fix_oro_hoy_usd = maxHoy;
+    db.metal_rates.dof_tc_mxn = Number(dofTcMxn);
+    db.metal_rates.tipo_cambio_usd_mxn = Number(dofTcMxn);
+    this._saveDB(db);
+    await this.audit('COTIZADOR_FIX_COPPEL', 'Coppel B2B', 'FIX-3-FUENTES', `Kitco: $${kitcoUsd} | WestMetal: $${westMetalUsd} | DOF: $${dofTcMxn}`);
+    return this.getMetalRates();
+  }
+
+  async markCoppelInvoicePortalOk(idFactura, evidenciaUrl = '') {
+    await this._simulateNetwork(80);
+    const db = this._getDB();
+    const fac = (db.coppel_facturas_lote || []).find(f => f.id_factura === idFactura);
+    if (!fac) throw new Error('Factura Serie C no encontrada.');
+    fac.estatus_portal = 'SUBIDO_OK';
+    fac.evidencia_pantalla_url = evidenciaUrl || `captura-portal-coppel-${fac.serie_c_folio}.png`;
+    this._saveDB(db);
+    await this.audit('PORTAL_COPPEL_OK', 'Coppel B2B', fac.serie_c_folio, `Factura ${fac.serie_c_folio} validada en Portal Coppel`);
+    return fac;
+  }
+
+  async saveCoppelCediFolio(idFactura, folioComprobanteCedi) {
+    await this._simulateNetwork(60);
+    const db = this._getDB();
+    const fac = (db.coppel_facturas_lote || []).find(f => f.id_factura === idFactura);
+    if (!fac) throw new Error('Factura Serie C no encontrada.');
+    fac.folio_comprobante_cedi = String(folioComprobanteCedi || '').trim().toUpperCase();
+    this._saveDB(db);
+    await this.audit('FOLIO_CEDI_CAPTURADO', 'Coppel B2B / Chofer', fac.serie_c_folio, `Contra-recibo CEDI: ${fac.folio_comprobante_cedi}`);
+    return fac;
   }
 }
 

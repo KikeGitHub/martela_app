@@ -7,6 +7,9 @@
  */
 window.MartelaCoppel = (function() {
   let currentClientTab = 'coppel'; // 'coppel' | 'montepio' | 'mayoristas'
+  let coppelSubTab = 'carga'; // 'carga' | 'cotizador' | 'facturas' | 'portal' | 'folios'
+  let coppelSelectedSemana = 'Semana 1 (Actual)';
+  let coppelCediFilter = ''; // '' | 'IZCALLI' | 'IZTAPALAPA' | 'IXTAPALUCA'
   const expandedBranches = new Set();
   let coppelPage = 1;
   let coppelPageSize = 20;
@@ -191,22 +194,85 @@ window.MartelaCoppel = (function() {
     render(document.getElementById('contentContainer'));
   }
 
+  function switchCoppelSubTab(subTab) {
+    coppelSubTab = subTab;
+    render(document.getElementById('contentContainer'));
+  }
+
+  function setCoppelCediFilter(cediId) {
+    coppelCediFilter = cediId;
+    coppelPage = 1;
+    render(document.getElementById('contentContainer'));
+  }
+
+  function setCoppelSemanaFilter(semana) {
+    coppelSelectedSemana = semana;
+    render(document.getElementById('contentContainer'));
+  }
+
   // =========================================================================
-  // SUB-VISTA 1: COPPEL B2B (CARGA SEMANAL, SURTIDO AUTOMÁTICO Y DESCUENTO)
+  // SUB-VISTA 1: COPPEL B2B COMMAND CENTER (5 SUBMÓDULOS OPERATIVOS ELISA)
   // =========================================================================
   function renderCoppelTab(activeOrder, availablePiecesCount, db, user) {
     const { esc, badge } = window.MartelaUI;
     const isAssigned = (activeOrder.piezas_asignadas || 0) >= (activeOrder.total_piezas || 1);
     const isDispatched = activeOrder.estatus === 'DESPACHADO';
     const matchPercentage = (((activeOrder.piezas_asignadas || 0) / (activeOrder.total_piezas || 1)) * 100).toFixed(0);
+    const facturasLote = (db.coppel_facturas_lote || []).filter(f => f.order_id === activeOrder.order_id);
+    const subidasOk = facturasLote.filter(f => f.estatus_portal === 'SUBIDO_OK').length;
+    const foliosOk = facturasLote.filter(f => Boolean(f.folio_comprobante_cedi)).length;
+
+    const commandBarHtml = `
+      <div class="mb-5 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5">
+        <button id="coppelSubBtn-carga" onclick="MartelaCoppel.switchCoppelSubTab('carga')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'carga' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
+          <span>📦</span> 5.1 Carga &amp; 3 CEDIS
+        </button>
+        <button id="coppelSubBtn-cotizador" onclick="MartelaCoppel.switchCoppelSubTab('cotizador')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'cotizador' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
+          <span>📈</span> 5.2 Cotizador Fix (3 Fuentes)
+        </button>
+        <button id="coppelSubBtn-facturas" onclick="MartelaCoppel.switchCoppelSubTab('facturas')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'facturas' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
+          <span>🧾</span> 5.3 Facturas Serie C (${facturasLote.length})
+        </button>
+        <button id="coppelSubBtn-portal" onclick="MartelaCoppel.switchCoppelSubTab('portal')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'portal' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
+          <span>🌐</span> 5.4 Portal &amp; Ventana 5d (${subidasOk}/${facturasLote.length})
+        </button>
+        <button id="coppelSubBtn-folios" onclick="MartelaCoppel.switchCoppelSubTab('folios')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'folios' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
+          <span>📋</span> 5.5 Folios CEDI Chofer (${foliosOk}/${facturasLote.length})
+        </button>
+      </div>
+    `;
+
+    if (coppelSubTab === 'cotizador') {
+      return commandBarHtml + renderCoppelCotizadorTab(db);
+    }
+    if (coppelSubTab === 'facturas') {
+      return commandBarHtml + renderCoppelFacturasTab(activeOrder, facturasLote, db);
+    }
+    if (coppelSubTab === 'portal') {
+      return commandBarHtml + renderCoppelPortalTab(activeOrder, facturasLote);
+    }
+    if (coppelSubTab === 'folios') {
+      return commandBarHtml + renderCoppelFoliosTab(activeOrder, facturasLote);
+    }
+
+    const filteredSucursales = coppelCediFilter
+      ? activeOrder.sucursales.filter(s => (s.cedis_receptor || s.cedis) === coppelCediFilter)
+      : activeOrder.sucursales;
+
+    const cedisList = db.coppel_cedis_receptores || [];
+    const dirtyRows = (db.coppel_dirty_excel_raw || []).filter(r => !coppelSelectedSemana || r.semana === coppelSelectedSemana);
 
     return `
+      ${commandBarHtml}
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Flujo Inbound: Carga de Pedido Semanal Coppel</h2>
-          <p class="text-xs text-slate-400">Archivo descargado los miércoles del portal B2B para consolidación en 26 sucursales.</p>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">5.1 Ingesta Excel Post-Hackeo &amp; Despiece por 3 CEDIS Metropolitanos</h2>
+          <p class="text-xs text-slate-400">Consolidación A-Z desde archivo multi-semana hacia Izcalli (B30014), Iztapalapa (B30011) e Ixtapaluca (B30015).</p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button onclick="MartelaCoppel.openDirtyExcelCleanerModal()" class="btn btn-soft text-xs border-amber-500/40 text-amber-700 dark:text-amber-300 font-semibold" title="Ver cómo el sistema limpia el Excel desordenado de 3 semanas y lo agrupa en 3 CEDIS">
+            <span>🧹</span> Limpiar Excel Post-Hackeo (${dirtyRows.length} filas)
+          </button>
           <button onclick="MartelaCoppel.openInitialFileWithPhotosModal('${activeOrder.order_id}')" class="btn btn-soft text-xs" title="Ver Archivo Inicial con Fotografías y Desglose por Modelo">
             <span>📸</span> Archivo Inicial (con Fotos)
           </button>
@@ -233,6 +299,27 @@ window.MartelaCoppel = (function() {
             </button>
           `}
         </div>
+      </div>
+
+      <!-- Regla de los 3 CEDIS Metropolitanos -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+        ${cedisList.map(c => {
+          const countTiendas = activeOrder.sucursales.filter(s => (s.cedis_receptor || s.cedis) === c.id_cedi).length;
+          const isSelected = coppelCediFilter === c.id_cedi;
+          return `
+            <button type="button" onclick="MartelaCoppel.setCoppelCediFilter('${isSelected ? '' : c.id_cedi}')" class="panel p-3.5 text-left transition border-l-4 ${isSelected ? 'border-amber-500 ring-2 ring-amber-500/40 bg-amber-50/40 dark:bg-amber-950/20' : 'border-slate-500 hover:border-amber-400'}">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-mono font-black text-xs text-slate-900 dark:text-white">${esc(c.id_cedi)} · ${esc(c.codigo_cedi)} (${esc(c.alias_corto)})</span>
+                ${c.recibe_devoluciones ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">♻️ Recibe Garantías</span>' : '<span class="text-[10px] text-slate-400">Solo Entregas</span>'}
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(c.direccion)}</div>
+              <div class="mt-2 flex justify-between items-center text-[11px] font-mono">
+                <span class="font-bold text-amber-600 dark:text-amber-400">${countTiendas} tiendas consolidadas</span>
+                <span class="text-slate-400">${isSelected ? '✓ Filtrado' : 'Clic para filtrar'}</span>
+              </div>
+            </button>
+          `;
+        }).join('')}
       </div>
 
       <!-- Zona Drag & Drop Coppel -->
@@ -379,7 +466,7 @@ window.MartelaCoppel = (function() {
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
               ${(() => {
-                const copPag = window.MartelaUI.paginate(activeOrder.sucursales, coppelPage, coppelPageSize);
+                const copPag = window.MartelaUI.paginate(filteredSucursales, coppelPage, coppelPageSize);
                 return copPag.items.map(s => {
                   const isExpanded = expandedBranches.has(s.tienda_id);
                   const assignedCount = (s.piezas_asignadas_ids || []).length;
@@ -1948,9 +2035,433 @@ window.MartelaCoppel = (function() {
     window.MartelaUI.openModal(`Archivo Inicial con Fotografías · ${order.order_id}`, modalHtml, 'max-w-3xl');
   }
 
+  // =========================================================================
+  // SUBMÓDULOS AVANZADOS COPPEL (5.1 CLEANER, 5.2 FIX, 5.3 SERIE C, 5.4 PORTAL, 5.5 FOLIOS)
+  // =========================================================================
+  function openDirtyExcelCleanerModal() {
+    const db = window.apiFacade._getDB();
+    const raw = db.coppel_dirty_excel_raw || [];
+    const { esc } = window.MartelaUI;
+
+    const semanas = [...new Set(raw.map(r => r.semana))];
+    const filtered = raw.filter(r => !coppelSelectedSemana || r.semana === coppelSelectedSemana);
+
+    // Agrupar por CEDI + Tienda ordenando A-Z
+    const consolidatedMap = {};
+    filtered.forEach(r => {
+      const key = `${r.cedis_receptor}|${r.tienda}`;
+      if (!consolidatedMap[key]) {
+        consolidatedMap[key] = {
+          cedis_receptor: r.cedis_receptor,
+          tienda: r.tienda,
+          bodega_cod: r.bodega_cod,
+          pedido: r.pedido,
+          piezas: 0,
+          peso_estimado_g: 0,
+          filas_originales: 0
+        };
+      }
+      consolidatedMap[key].piezas += r.piezas;
+      consolidatedMap[key].peso_estimado_g += r.peso_estimado_g;
+      consolidatedMap[key].filas_originales += 1;
+    });
+    const consolidated = Object.values(consolidatedMap).sort((a, b) => a.tienda.localeCompare(b.tienda));
+
+    const modalHtml = `
+      <div class="space-y-4 text-xs">
+        <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div>
+            <div class="font-bold text-amber-800 dark:text-amber-300">Simulador de Limpieza de Excel Post-Hackeo Coppel</div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-300">Detecta 3 semanas mezcladas, consolida tiendas repetidas (ej. Culiacán, Puebla, Monterrey) y ordena A–Z hacia los 3 CEDIS.</div>
+          </div>
+          <select onchange="MartelaCoppel.setCoppelSemanaFilter(this.value); MartelaUI.closeModal(); MartelaCoppel.openDirtyExcelCleanerModal();" class="text-xs font-mono font-bold">
+            ${semanas.map(s => `<option value="${esc(s)}" ${s === coppelSelectedSemana ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="border border-rose-300/60 dark:border-rose-800/60 rounded-xl overflow-hidden">
+            <div class="px-3 py-2 bg-rose-50 dark:bg-rose-950/30 font-bold text-rose-800 dark:text-rose-300 flex justify-between">
+              <span>❌ Entrada Cruda Portal Coppel (${filtered.length} filas sucias)</span>
+              <span class="font-mono text-[10px]">Desordenado</span>
+            </div>
+            <div class="max-h-64 overflow-y-auto">
+              <table class="w-full text-left text-[11px] font-mono">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-500">
+                  <tr><th class="p-2">Pedido</th><th class="p-2">Tienda</th><th class="p-2">Clave</th><th class="p-2 text-right">Pzs</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${filtered.map(r => `
+                    <tr>
+                      <td class="p-2">${esc(r.pedido)}</td>
+                      <td class="p-2 font-bold">${esc(r.tienda)} (${esc(r.bodega_cod)})</td>
+                      <td class="p-2 text-slate-500">${esc(r.clave_coppel)}</td>
+                      <td class="p-2 text-right">${r.piezas}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="border border-emerald-300/60 dark:border-emerald-800/60 rounded-xl overflow-hidden">
+            <div class="px-3 py-2 bg-emerald-50 dark:bg-emerald-950/30 font-bold text-emerald-800 dark:text-emerald-300 flex justify-between">
+              <span>✅ Salida Consolidada A–Z (${consolidated.length} tiendas)</span>
+              <span class="font-mono text-[10px]">3 CEDIS CDMX</span>
+            </div>
+            <div class="max-h-64 overflow-y-auto">
+              <table class="w-full text-left text-[11px] font-mono">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-500">
+                  <tr><th class="p-2">Tienda (A–Z)</th><th class="p-2">CEDI Receptor</th><th class="p-2 text-center">Filas</th><th class="p-2 text-right">Pzs</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${consolidated.map(c => `
+                    <tr>
+                      <td class="p-2 font-bold text-slate-900 dark:text-white">${esc(c.tienda)} (${esc(c.bodega_cod)})</td>
+                      <td class="p-2"><span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">${esc(c.cedis_receptor)}</span></td>
+                      <td class="p-2 text-center text-slate-400">${c.filas_originales}→1</td>
+                      <td class="p-2 text-right font-bold text-emerald-600">${c.piezas}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button onclick="MartelaUI.closeModal()" class="btn btn-soft text-xs">Cerrar</button>
+          <button onclick="MartelaUI.closeModal(); MartelaUI.toast('Excel consolidado A-Z hacia Izcalli, Iztapalapa e Ixtapaluca (ahorro ~6 hrs)', 'success');" class="btn btn-gold text-xs">✓ Aplicar Consolidación al Despiece</button>
+        </div>
+      </div>
+    `;
+
+    window.MartelaUI.openModal('Limpieza Automática de Excel Coppel (Post-Hackeo)', modalHtml, 'max-w-4xl');
+  }
+
+  function renderCoppelCotizadorTab(db) {
+    const r = db.metal_rates || {};
+    const { money } = window.MartelaUI;
+    const kitco = Number(r.kitco_spot_high_usd || r.fix_oro_hoy_usd || 2664.50);
+    const west = Number(r.west_metal_fix_pm_usd || r.fix_oro_ayer_usd || 2680.00);
+    const ayer = Number(r.fix_oro_ayer_usd || 2680.00);
+    const dof = Number(r.dof_tc_mxn || r.tipo_cambio_usd_mxn || 19.50);
+    const maxHoy = Math.max(kitco, west);
+    const fixAplicado = Math.max(maxHoy, ayer);
+    const gramo24k = (fixAplicado * dof) / 31.1035;
+    const gramo10k = gramo24k * 0.41667;
+    const gramo14k = gramo24k * 0.58333;
+
+    return `
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 panel p-5">
+          <div class="text-[11px] uppercase tracking-widest text-amber-600 font-bold mb-1">SUBMÓDULO 5.2 · MOTOR FIX COPPEL</div>
+          <h3 class="text-base font-black text-slate-900 dark:text-white mb-3">Fuentes Kitco + West Metal + DOF</h3>
+          <form onsubmit="MartelaCoppel.saveCoppelFixFromForm(event)" class="space-y-3 text-xs">
+            <div>
+              <label class="font-bold text-slate-600 dark:text-slate-300 block mb-1">Live Spot High — Kitco (USD/oz)</label>
+              <input name="kitco_usd" type="number" step="0.01" value="${kitco.toFixed(2)}" required class="w-full font-mono font-bold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 dark:text-slate-300 block mb-1">London Fix PM — West Metal (USD/oz)</label>
+              <input name="west_usd" type="number" step="0.01" value="${west.toFixed(2)}" required class="w-full font-mono font-bold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 dark:text-slate-300 block mb-1">Tipo de Cambio Interbancario — DOF (MXN)</label>
+              <input name="dof_mxn" type="number" step="0.0001" value="${dof.toFixed(4)}" required class="w-full font-mono font-bold" />
+            </div>
+            <button type="submit" class="btn btn-gold w-full py-2 font-bold">⚡ Recalcular Tarifa Máxima Coppel</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 panel p-5 space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <div class="text-xs text-slate-400">Algoritmo de Tarifa Máxima (Hoy vs Ayer: $${ayer.toFixed(2)} USD)</div>
+              <div class="text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">$${fixAplicado.toFixed(2)} USD/oz aplicado</div>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+              Oro: IVA 0% (Esquema 2) · Plata: IVA 16% (Esquema 1)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+              <div class="text-slate-400 text-[10px]">GRAMO ORO FINO 24K</div>
+              <div class="text-lg font-black text-slate-900 dark:text-white mt-1">${money(gramo24k)}</div>
+              <div class="text-[10px] text-slate-500">(${fixAplicado.toFixed(2)} × ${dof.toFixed(2)}) / 31.1035</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-300/40">
+              <div class="text-amber-700 dark:text-amber-400 text-[10px] font-bold">ORO 10K (0.41667) + M.O.</div>
+              <div class="text-lg font-black text-slate-900 dark:text-white mt-1">${money(gramo10k)} /g metal</div>
+              <div class="text-[10px] text-emerald-600 font-bold">Precio Adenda (+$68 M.O.): ${money(gramo10k + 68)}/g (IVA 0%)</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-300/40">
+              <div class="text-amber-700 dark:text-amber-400 text-[10px] font-bold">ORO 14K (0.58333) + M.O.</div>
+              <div class="text-lg font-black text-slate-900 dark:text-white mt-1">${money(gramo14k)} /g metal</div>
+              <div class="text-[10px] text-emerald-600 font-bold">Precio Adenda (+$75 M.O.): ${money(gramo14k + 75)}/g (IVA 0%)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function saveCoppelFixFromForm(e) {
+    e.preventDefault();
+    const f = e.target;
+    await window.apiFacade.updateCoppelFixRates(f.kitco_usd.value, f.west_usd.value, f.dof_mxn.value);
+    window.MartelaUI.toast('Cotización Fix Coppel (Kitco + West Metal + DOF) actualizada', 'success');
+    render(document.getElementById('contentContainer'));
+  }
+
+  function renderCoppelFacturasTab(activeOrder, facturasLote, db) {
+    const { esc, money } = window.MartelaUI;
+    const totalImporte = facturasLote.reduce((s, f) => s + Number(f.importe_total || 0), 0);
+
+    return `
+      <div class="panel overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-slate-50 dark:bg-slate-900/50">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">5.3 Lote de Facturación Masiva Serie C (${facturasLote.length} Facturas) &amp; Adenda Coppel</h3>
+            <p class="text-xs text-slate-400">Esquema 2 Oro (IVA 0%) · Uso CFDI G01/E01 · Total Lote: <b class="text-emerald-600">${money(totalImporte)}</b></p>
+          </div>
+          <button onclick="MartelaCoppel.downloadSerieCZipSimulation('${activeOrder.order_id}')" class="btn btn-gold text-xs font-bold">
+            <span>📦</span> Descargar Lote por CEDI (/Izcalli, /Iztapalapa, /Ixtapaluca)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
+          <table class="w-full text-left text-xs font-mono">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-500 uppercase sticky top-0">
+              <tr>
+                <th class="p-2.5">Serie C</th>
+                <th class="p-2.5">CEDI Receptor</th>
+                <th class="p-2.5">Tienda / Bodega</th>
+                <th class="p-2.5">Clave Coppel</th>
+                <th class="p-2.5 text-center">Metal / Ley</th>
+                <th class="p-2.5 text-right">Gramos</th>
+                <th class="p-2.5 text-center">IVA / CFDI</th>
+                <th class="p-2.5 text-right">Importe</th>
+                <th class="p-2.5 text-center">Adenda</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              ${facturasLote.map(f => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                  <td class="p-2.5 font-bold text-amber-600 dark:text-amber-400">${esc(f.serie_c_folio)}</td>
+                  <td class="p-2.5"><span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold text-[10px]">${esc(f.cedis_receptor)}</span></td>
+                  <td class="p-2.5 font-sans">${esc(f.nombre_tienda)} <span class="text-slate-400">(${esc(f.codigo_bodega_coppel)})</span></td>
+                  <td class="p-2.5 font-bold">${esc(f.clave_alterna_coppel)}</td>
+                  <td class="p-2.5 text-center">${esc(f.material)} ${f.quilataje}K</td>
+                  <td class="p-2.5 text-right">${Number(f.total_gramos_lote).toFixed(2)} g</td>
+                  <td class="p-2.5 text-center"><span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-[10px]">0% · ${esc(f.uso_cfdi)}</span></td>
+                  <td class="p-2.5 text-right font-bold">${money(f.importe_total)}</td>
+                  <td class="p-2.5 text-center">
+                    <button onclick="MartelaCoppel.openAdendaXmlModal('${esc(f.id_factura)}')" class="btn btn-soft text-[11px] py-0.5 px-2">Ver Adenda</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function openAdendaXmlModal(idFactura) {
+    const db = window.apiFacade._getDB();
+    const f = (db.coppel_facturas_lote || []).find(x => x.id_factura === idFactura);
+    if (!f) return;
+    const xmlSnippet = `<AdendaCoppel>
+  <FechaElaboracionPedido>${f.fecha_elaboracion}</FechaElaboracionPedido>
+  <NumeroPedidoCoppel>${f.numero_pedido_coppel}</NumeroPedidoCoppel>
+  <TotalGramosLote>${Number(f.total_gramos_lote).toFixed(2)}</TotalGramosLote>
+  <Material>${f.material}</Material>
+  <Quilataje>${f.quilataje}</Quilataje>
+  <PrecioPorGramo>${Number(f.precio_gramo).toFixed(2)}</PrecioPorGramo>
+  <ClaveAlternaCoppel>${f.clave_alterna_coppel}</ClaveAlternaCoppel>
+  <ValorFixAplicado>${Number(f.fix_aplicado_usd).toFixed(2)}</ValorFixAplicado>
+  <UsoCFDI>${f.uso_cfdi}</UsoCFDI>
+  <IvaEsquema>${f.iva_porcentaje.toFixed(2)}%</IvaEsquema>
+</AdendaCoppel>`;
+
+    window.MartelaUI.openModal(
+      `Adenda Coppel CFDI 4.0 · ${f.serie_c_folio}`,
+      `<div class="space-y-3 text-xs">
+        <p class="text-slate-500">Estructura oficial generada automáticamente para evitar rechazos en el portal de Coppel y Aspel-SAE:</p>
+        <pre class="p-4 rounded-xl bg-slate-950 text-emerald-400 font-mono text-xs overflow-x-auto">${window.MartelaUI.esc(xmlSnippet)}</pre>
+        <div class="flex justify-end"><button onclick="MartelaUI.closeModal()" class="btn btn-gold text-xs">Cerrar</button></div>
+      </div>`,
+      'max-w-lg'
+    );
+  }
+
+  function downloadSerieCZipSimulation(orderId) {
+    const db = window.apiFacade._getDB();
+    const facturas = (db.coppel_facturas_lote || []).filter(f => f.order_id === orderId);
+    const rows = facturas.map(f => ({
+      Carpeta_CEDI: `/${f.cedis_receptor}/`,
+      Serie_C_Folio: f.serie_c_folio,
+      Pedido_Coppel: f.numero_pedido_coppel,
+      Fecha_Elaboracion: f.fecha_elaboracion,
+      Bodega_Destino: f.codigo_bodega_coppel,
+      Clave_Alterna_Coppel: f.clave_alterna_coppel,
+      Material_Quilataje: `${f.material} ${f.quilataje}K`,
+      Gramos_Lote: f.total_gramos_lote,
+      Precio_Gramo: f.precio_gramo,
+      IVA_Pct: `${f.iva_porcentaje}%`,
+      Uso_CFDI: f.uso_cfdi,
+      Importe_MXN: f.importe_total
+    }));
+    window.MartelaUI.exportToExcel(rows, `coppel-lote-serie-c-3-cedis-${orderId}.xlsx`, 'Facturas_Serie_C');
+  }
+
+  function renderCoppelPortalTab(activeOrder, facturasLote) {
+    const { esc } = window.MartelaUI;
+    const subidas = facturasLote.filter(f => f.estatus_portal === 'SUBIDO_OK').length;
+    const pendientes = facturasLote.length - subidas;
+
+    return `
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="panel p-4 border-l-4 ${pendientes === 0 ? 'border-emerald-500 bg-emerald-50/20' : 'border-rose-500 bg-rose-50/20 dark:bg-rose-950/20'}">
+            <div class="text-xs font-bold uppercase ${pendientes === 0 ? 'text-emerald-700' : 'text-rose-700 dark:text-rose-300'}">
+              ${pendientes === 0 ? '✅ Candado Portal Liberado (100% SUBIDO_OK)' : `⚠️ Candado Activo: ${pendientes} Facturas Pendientes en Portal`}
+            </div>
+            <div class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+              Si el CEDI escanea una caja sin factura aprobada en el portal de Coppel, rechaza el camión completo.
+            </div>
+          </div>
+
+          <div class="panel p-4 border-l-4 border-amber-500">
+            <div class="text-xs font-bold uppercase text-amber-700 dark:text-amber-300">🕒 Ventana de Entrega Sin Penalización: 5 Días Hábiles</div>
+            <div class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+              Programado: <b>${esc(activeOrder.fecha_descarga)}</b> · Límite: <b>${esc(activeOrder.fecha_entrega)}</b> · No requiere refacturación dentro de la ventana.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel overflow-hidden">
+          <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-between items-center">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Checklist de Subida al Portal Coppel &amp; Evidencia Pantalla (${subidas}/${facturasLote.length})</h3>
+          </div>
+          <div class="overflow-x-auto max-h-[440px] overflow-y-auto">
+            <table class="w-full text-left text-xs font-mono">
+              <thead class="bg-slate-100 dark:bg-slate-800 text-slate-500 uppercase sticky top-0">
+                <tr>
+                  <th class="p-2.5">Serie C</th>
+                  <th class="p-2.5">CEDI</th>
+                  <th class="p-2.5">Tienda</th>
+                  <th class="p-2.5">Estatus Portal</th>
+                  <th class="p-2.5">Evidencia Captura</th>
+                  <th class="p-2.5 text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${facturasLote.map(f => `
+                  <tr>
+                    <td class="p-2.5 font-bold">${esc(f.serie_c_folio)}</td>
+                    <td class="p-2.5">${esc(f.cedis_receptor)}</td>
+                    <td class="p-2.5 font-sans">${esc(f.nombre_tienda)}</td>
+                    <td class="p-2.5">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-bold ${f.estatus_portal === 'SUBIDO_OK' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'}">
+                        ${esc(f.estatus_portal)}
+                      </span>
+                    </td>
+                    <td class="p-2.5 text-[11px] text-slate-500">${esc(f.evidencia_pantalla_url || 'Sin captura adjunta')}</td>
+                    <td class="p-2.5 text-center">
+                      ${f.estatus_portal === 'SUBIDO_OK' ? '<span class="text-emerald-600 font-bold">✓ Validado</span>' : `
+                        <button onclick="MartelaCoppel.markInvoicePortalOk('${esc(f.id_factura)}')" class="btn btn-gold text-[11px] py-0.5 px-2.5">
+                          ✓ Marcar SUBIDO_OK + Captura
+                        </button>
+                      `}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function markInvoicePortalOk(idFactura) {
+    await window.apiFacade.markCoppelInvoicePortalOk(idFactura);
+    window.MartelaUI.toast('Factura marcada SUBIDO_OK con evidencia digital', 'success');
+    render(document.getElementById('contentContainer'));
+  }
+
+  function renderCoppelFoliosTab(activeOrder, facturasLote) {
+    const { esc } = window.MartelaUI;
+    return `
+      <div class="panel overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-slate-50 dark:bg-slate-900/50">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">5.5 Hoja Digital de Control de Folios CEDI (Cero Facturas Extraviadas)</h3>
+            <p class="text-xs text-slate-400">Reemplaza la hoja manual de Elisa: vincula cada factura Serie C con el folio de contra-recibo capturado por el chofer en ventanilla.</p>
+          </div>
+          <button onclick="MartelaApp.switchTab('logistics')" class="btn btn-gold text-xs font-bold">
+            <span>🚚</span> Abrir PWA Chofer (Validar Folios en CEDI)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
+          <table class="w-full text-left text-xs font-mono">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-500 uppercase sticky top-0">
+              <tr>
+                <th class="p-2.5">Serie C</th>
+                <th class="p-2.5">CEDI Entrega</th>
+                <th class="p-2.5">Tienda</th>
+                <th class="p-2.5">Folio Contra-Recibo CEDI</th>
+                <th class="p-2.5 text-center">Guardar</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              ${facturasLote.map(f => `
+                <tr>
+                  <td class="p-2.5 font-bold text-amber-600 dark:text-amber-400">${esc(f.serie_c_folio)}</td>
+                  <td class="p-2.5">${esc(f.cedis_receptor)}</td>
+                  <td class="p-2.5 font-sans">${esc(f.nombre_tienda)}</td>
+                  <td class="p-2.5">
+                    <input id="folioInput-${esc(f.id_factura)}" value="${esc(f.folio_comprobante_cedi || '')}" placeholder="Ej. CR-CEDI-9105" class="text-xs font-mono py-1 px-2 w-44" />
+                  </td>
+                  <td class="p-2.5 text-center">
+                    <button onclick="MartelaCoppel.saveCediFolioInput('${esc(f.id_factura)}')" class="btn btn-soft text-[11px] py-1 px-2.5">💾 Guardar Folio</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  async function saveCediFolioInput(idFactura) {
+    const input = document.getElementById(`folioInput-${idFactura}`);
+    if (!input || !input.value.trim()) {
+      window.MartelaUI.toast('Captura un folio de contra-recibo CEDI válido', 'error');
+      return;
+    }
+    await window.apiFacade.saveCoppelCediFolio(idFactura, input.value);
+    window.MartelaUI.toast(`Folio CEDI ${input.value.trim().toUpperCase()} guardado en bitácora`, 'success');
+    render(document.getElementById('contentContainer'));
+  }
+
   return {
     render,
     switchClientTab,
+    switchCoppelSubTab,
+    setCoppelCediFilter,
+    setCoppelSemanaFilter,
+    openDirtyExcelCleanerModal,
+    saveCoppelFixFromForm,
+    openAdendaXmlModal,
+    downloadSerieCZipSimulation,
+    markInvoicePortalOk,
+    saveCediFolioInput,
     toggleBranchAccordion,
     goToCoppelPage,
     setCoppelPageSize,

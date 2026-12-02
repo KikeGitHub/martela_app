@@ -337,6 +337,38 @@ window.MartelaLogistics = (function() {
           </div>
         </div>
 
+        <!-- Hoja Digital de Control de Folios CEDI (Candado de Salida) -->
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-200">
+              📋 Hoja Digital de Folios CEDI (Candado Obligatorio 1-a-1)
+            </label>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+              Factura ${esc(parada.folio_factura || 'C-004121')} · SUBIDO_OK
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="inputFolioComprobanteCedi"
+              name="folio_comprobante_cedi"
+              value="${esc(parada.folio_comprobante_cedi || 'CR-CEDI-9101')}"
+              placeholder="Escanea o captura folio contra-recibo CEDI..."
+              required
+              class="flex-1 font-mono text-xs font-bold"
+            />
+            <button
+              type="button"
+              onclick="document.getElementById('inputFolioComprobanteCedi').value = 'CR-CEDI-' + String(Math.floor(9100 + Math.random() * 899)); MartelaUI.toast('Código de barras contra-recibo CEDI escaneado', 'info');"
+              class="btn btn-soft text-[11px] py-1.5 px-2.5 whitespace-nowrap"
+            >
+              📷 Escanear Contra-Recibo
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400">
+            Candado de salida: No se permite cerrar la entrega si falta el folio físico entregado por ventanilla Coppel.
+          </p>
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="text-xs font-semibold text-slate-500 block mb-1">Latitud GPS</label>
@@ -378,11 +410,16 @@ window.MartelaLogistics = (function() {
 
   async function confirmarEntregaPld(e, routeId, paradaId) {
     e.preventDefault();
+    const f = e.target;
+    const folioCedi = String(f.folio_comprobante_cedi?.value || '').trim();
+    if (!folioCedi) {
+      window.MartelaUI.toast('Candado CEDI: Debes capturar el Folio de Contra-Recibo antes de cerrar la entrega.', 'error');
+      return;
+    }
     if (!window.MartelaUI.isCanvasSigned('canvasFirmaEntrega')) {
       window.MartelaUI.toast('Por favor dibuja la firma digital del receptor en el recuadro táctil', 'error');
       return;
     }
-    const f = e.target;
     const btn = f.querySelector('button[type="submit"]');
     window.MartelaUI.setButtonLoading(btn, true, 'Certificando Firma y PLD...');
     const firmaBase64 = window.MartelaUI.getCanvasDataURL('canvasFirmaEntrega');
@@ -398,7 +435,10 @@ window.MartelaLogistics = (function() {
           latitud: parseFloat(f.latitud.value),
           longitud: parseFloat(f.longitud.value),
           firma_canvas_data: firmaBase64,
-          evidencia_sello_url: 'acuse-sellado-mostrador-verificado.jpg'
+          evidencia_sello_url: 'acuse-sellado-mostrador-verificado.jpg',
+          folios_cedi_capturados: [
+            { serie_c_folio: 'C-004121', folio_comprobante_cedi: folioCedi.toUpperCase() }
+          ]
         },
         isOfflineSimulated
       );
