@@ -35,12 +35,12 @@ Los hallazgos de Elisa confirman que varias decisiones de diseño ya tomadas en 
 
 ## 3. Diagnóstico Detallado de Brechas (AS-IS Actual vs. TO-BE Real Coppel)
 
-### 3.1. Submódulo 5.1 — Ingesta de Excel Post-Hackeo y Regla de los 3 CEDIS Metropolitanos
+### 3.1. Submódulo 5.1 — Ingesta de Archivo Multi-Semana y Regla de los 3 CEDIS Metropolitanos
 - **Estado Actual (AS-IS en `coppel.js`)**:
   - La carga semanal (`handleDemoFileLoad` / `handleFileSelect`) asume un pedido único pre-agrupado por tienda (`26` sucursales en lista plana).
   - No distingue entre la **tienda destino final** (ej. Culiacán, Tijuana, Mérida) y el **CEDI receptor físico** donde realmente se entrega el camión.
 - **Brecha Crítica (TO-BE)**:
-  1. **Excel Sucio Multi-Semana**: Tras el hackeo a Coppel, el Excel descargado contiene pedidos de **hasta 3 semanas consecutivas mezclados**, con filas desordenadas y tiendas repetidas múltiples veces (ej. Culiacán en 5 filas distintas).
+  1. **Archivo Multi-Semana Desordenado**: El Excel descargado del portal de Coppel contiene pedidos de **hasta 3 semanas consecutivas mezclados**, con filas desordenadas y tiendas repetidas múltiples veces (ej. Culiacán en 5 filas distintas).
   2. **Consolidación y Ordenamiento A-Z**: El parser debe filtrar por número de pedido/semana seleccionada, agrupar modelos y cantidades por tienda, y ordenar alfabéticamente de la A a la Z (eliminando ~6 horas semanales de trabajo manual de Elisa).
   3. **Mapeo Obligatorio a 3 CEDIS Metropolitanos (CDMX / Edo. Méx.)**: Martela **NO** envía paquetería a provincia; entrega físicamente en 3 bodegas receptoras:
 

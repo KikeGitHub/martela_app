@@ -266,12 +266,12 @@ window.MartelaCoppel = (function() {
       ${commandBarHtml}
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">5.1 Ingesta Excel Post-Hackeo &amp; Despiece por 3 CEDIS Metropolitanos</h2>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">5.1 Ingesta de Archivo Portal Coppel &amp; Despiece por 3 CEDIS Metropolitanos</h2>
           <p class="text-xs text-slate-400">Consolidación A-Z desde archivo multi-semana hacia Izcalli (B30014), Iztapalapa (B30011) e Ixtapaluca (B30015).</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="MartelaCoppel.openDirtyExcelCleanerModal()" class="btn btn-soft text-xs border-amber-500/40 text-amber-700 dark:text-amber-300 font-semibold" title="Ver cómo el sistema limpia el Excel desordenado de 3 semanas y lo agrupa en 3 CEDIS">
-            <span>🧹</span> Limpiar Excel Post-Hackeo (${dirtyRows.length} filas)
+          <button onclick="MartelaCoppel.openDirtyExcelCleanerModal()" class="btn btn-soft text-xs border-amber-500/40 text-amber-700 dark:text-amber-300 font-semibold" title="Ver cómo el sistema consolida el Excel multi-semana de Coppel y lo agrupa en 3 CEDIS">
+            <span>🧹</span> Consolidar Excel Coppel (${dirtyRows.length} filas)
           </button>
           <button onclick="MartelaCoppel.openInitialFileWithPhotosModal('${activeOrder.order_id}')" class="btn btn-soft text-xs" title="Ver Archivo Inicial con Fotografías y Desglose por Modelo">
             <span>📸</span> Archivo Inicial (con Fotos)
@@ -2071,7 +2071,7 @@ window.MartelaCoppel = (function() {
       <div class="space-y-4 text-xs">
         <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
-            <div class="font-bold text-amber-800 dark:text-amber-300">Simulador de Limpieza de Excel Post-Hackeo Coppel</div>
+            <div class="font-bold text-amber-800 dark:text-amber-300">Consolidador Automático de Archivo Portal Coppel</div>
             <div class="text-[11px] text-slate-600 dark:text-slate-300">Detecta 3 semanas mezcladas, consolida tiendas repetidas (ej. Culiacán, Puebla, Monterrey) y ordena A–Z hacia los 3 CEDIS.</div>
           </div>
           <select onchange="MartelaCoppel.setCoppelSemanaFilter(this.value); MartelaUI.closeModal(); MartelaCoppel.openDirtyExcelCleanerModal();" class="text-xs font-mono font-bold">
@@ -2136,7 +2136,7 @@ window.MartelaCoppel = (function() {
       </div>
     `;
 
-    window.MartelaUI.openModal('Limpieza Automática de Excel Coppel (Post-Hackeo)', modalHtml, 'max-w-4xl');
+    window.MartelaUI.openModal('Limpieza y Consolidación de Excel Coppel (A–Z → 3 CEDIS)', modalHtml, 'max-w-4xl');
   }
 
   function renderCoppelCotizadorTab(db) {
