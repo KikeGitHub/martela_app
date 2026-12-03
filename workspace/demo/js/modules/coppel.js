@@ -276,6 +276,9 @@ window.MartelaCoppel = (function() {
           <button onclick="MartelaCoppel.openTotalesASurtirModal()" class="btn btn-soft text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-semibold" title="Ver resumen TOTALES A SURTIR para Almacén y Cliente N° SAE">
             <span>📦</span> TOTALES A SURTIR (Almacén)
           </button>
+          <button onclick="MartelaCoppel.exportHojaTrabajoExcel('${activeOrder.order_id}')" class="btn btn-soft text-xs border-indigo-500/40 text-indigo-700 dark:text-indigo-300 font-semibold" title="Descargar Hoja de Trabajo H.T. multi-pestaña (.xlsx) con Izcalli, Iztapalapa, Ixtapaluca, SURTIDO y TOTALES A SURTIR">
+            <span>📑</span> Descargar H.T. Completa (.xlsx)
+          </button>
           <button onclick="MartelaCoppel.openInitialFileWithPhotosModal('${activeOrder.order_id}')" class="btn btn-soft text-xs" title="Ver Archivo Inicial con Fotografías y Desglose por Modelo">
             <span>📸</span> Archivo Inicial (con Fotos)
           </button>
@@ -1612,6 +1615,52 @@ window.MartelaCoppel = (function() {
     await processUploadedExcelFile(mockFile, true);
   }
 
+  function mapBodegaToCedi(numBodega) {
+    const cod = String(numBodega || '').trim();
+    const izcalli = ['30004', '30006', '30008', '30014', '30016', '30022', '30023', '30030'];
+    const ixtapaluca = ['30009', '30010', '30015', '30017', '30019', '30024', '30026', '30027'];
+    if (izcalli.includes(cod)) return 'IZCALLI';
+    if (ixtapaluca.includes(cod)) return 'IXTAPALUCA';
+    return 'IZTAPALAPA';
+  }
+
+  function normalizeExcelRow(raw) {
+    const pick = (...keys) => {
+      for (const k of keys) {
+        if (raw[k] !== undefined && raw[k] !== null && String(raw[k]).trim() !== '') return raw[k];
+      }
+      return '';
+    };
+    const pedido = String(pick('Número Pedido', 'Numero Pedido', 'PEDIDO', 'Pedido')).trim();
+    const fechaElab = String(pick('Fecha Pedido', 'Fecha', 'FECHA PEDIDO')).trim() || new Date().toISOString().slice(0, 10);
+    const fechaSurtir = String(pick('Fecha Surtir', 'FECHA SURTIR')).trim() || fechaElab;
+    const codigo = String(pick('Código', 'Codigo', 'SKU', 'CODIGO')).trim();
+    const articulo = String(pick('Artículo', 'Articulo', 'ARTICULO', 'Descripción')).trim() || 'JOYERIA 10K';
+    const modelo = String(pick('Modelo', 'MODELO')).trim() || codigo;
+    const numBodega = String(pick('Número Bodega', 'Numero Bodega', 'BODEGA', 'N° DE CEDIS DESTINO')).trim();
+    const iniciales = String(pick('Iniciales Bodega', 'INICIALES', 'Iniciales')).trim().toUpperCase();
+    const tienda = String(pick('Bodega Destino', 'BODEGA DESTINO', 'Tienda', 'DESTINO')).trim().toUpperCase();
+    const piezas = parseInt(pick('Cantidad de Piezas', 'Cantidad', 'PIEZAS', 'UNIDADES FACTURADAS'), 10) || 1;
+    const is14k = /14K|14\s*KT/i.test(articulo + ' ' + modelo);
+    const pesoUnit = is14k ? 2.40 : 1.90;
+    return {
+      semana: `Pedido ${pedido} (${fechaElab})`,
+      pedido,
+      fecha_elab: fechaElab,
+      fecha_surtir: fechaSurtir,
+      bodega_cod: numBodega,
+      iniciales: iniciales || tienda.slice(0, 3),
+      tienda: tienda || `BODEGA ${numBodega}`,
+      cedis_receptor: mapBodegaToCedi(numBodega),
+      clave_coppel: codigo,
+      articulo,
+      modelo_martela: modelo,
+      quilataje: is14k ? '14K' : '10K',
+      piezas,
+      peso_estimado_g: Number((piezas * pesoUnit).toFixed(2))
+    };
+  }
+
   async function processUploadedExcelFile(file, isMock = false) {
     const barWrap = document.getElementById('uploadProgressBarContainer');
     const bar = document.getElementById('uploadProgressBar');
@@ -1627,14 +1676,38 @@ window.MartelaCoppel = (function() {
     };
 
     updateProgress(20, 'Leyendo archivo binario de Coppel...');
-    await new Promise(r => setTimeout(r, 200));
 
+    // Lectura REAL con SheetJS cuando el usuario sube un .xlsx/.csv real
+    if (!isMock && typeof window.XLSX !== 'undefined' && typeof file.arrayBuffer === 'function') {
+      try {
+        const buf = await file.arrayBuffer();
+        updateProgress(55, 'Parseando hojas y columnas reales con SheetJS...');
+        const wb = window.XLSX.read(buf, { type: 'array' });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const jsonRows = window.XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+        const parsedRows = jsonRows.map(normalizeExcelRow).filter(r => r.pedido && r.bodega_cod);
+
+        if (parsedRows.length > 0) {
+          const db = window.apiFacade._getDB();
+          db.coppel_dirty_excel_raw = parsedRows;
+          window.apiFacade._saveDB(db);
+          coppelSelectedSemana = parsedRows[0].semana;
+          updateProgress(100, `¡${parsedRows.length} renglones reales leídos!`);
+          await new Promise(r => setTimeout(r, 150));
+          if (barWrap) barWrap.classList.add('hidden');
+          openRealExcelOrderSelectorModal(file.name, parsedRows);
+          return;
+        }
+      } catch (err) {
+        window.MartelaUI.toast(`No se pudo parsear como REPORTE-PEDIDOS Coppel (${err.message}). Usando modo demo.`, 'info');
+      }
+    }
+
+    await new Promise(r => setTimeout(r, 200));
     updateProgress(50, 'Analizando columnas de Tiendas, SKUs y Cantidades...');
     await new Promise(r => setTimeout(r, 250));
-
     updateProgress(85, 'Generando orden de pedido con folio consecutivo...');
     await new Promise(r => setTimeout(r, 200));
-
     updateProgress(100, '¡Archivo validado correctamente!');
     await new Promise(r => setTimeout(r, 150));
 
@@ -1655,6 +1728,165 @@ window.MartelaCoppel = (function() {
     });
 
     if (barWrap) barWrap.classList.add('hidden');
+  }
+
+  function openRealExcelOrderSelectorModal(fileName, parsedRows) {
+    const { esc } = window.MartelaUI;
+    const byOrder = {};
+    parsedRows.forEach(r => {
+      if (!byOrder[r.pedido]) {
+        byOrder[r.pedido] = { pedido: r.pedido, fecha_elab: r.fecha_elab, fecha_surtir: r.fecha_surtir, filas: 0, piezas: 0, tiendas: new Set() };
+      }
+      byOrder[r.pedido].filas += 1;
+      byOrder[r.pedido].piezas += r.piezas;
+      byOrder[r.pedido].tiendas.add(r.bodega_cod);
+    });
+    const ordersList = Object.values(byOrder);
+
+    const html = `
+      <div class="space-y-4 text-xs">
+        <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-500/30">
+          <div class="font-bold text-emerald-700 dark:text-emerald-300 text-sm mb-1">
+            ✅ Archivo Real Leído: ${esc(fileName)}
+          </div>
+          <div>Se detectaron <b>${ordersList.length} pedido(s)</b> en <b>${parsedRows.length} renglones</b>. Selecciona cuál deseas consolidar y propagar hacia 5.1, 5.2, 5.3 (Citas + Serie C), 5.4 y 5.5:</div>
+        </div>
+        <div class="space-y-2 max-h-64 overflow-y-auto">
+          ${ordersList.map(o => `
+            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800/60">
+              <div>
+                <div class="font-mono font-black text-sm text-amber-600 dark:text-amber-400">Pedido N° ${esc(o.pedido)}</div>
+                <div class="text-[11px] text-slate-500">Fecha Pedido: <b>${esc(o.fecha_elab)}</b> · Surtir: <b>${esc(o.fecha_surtir)}</b> · ${o.tiendas.size} tiendas · ${o.filas} renglones</div>
+              </div>
+              <button onclick="MartelaCoppel.applyCoppelOrderFromExcel('${esc(o.pedido)}', '${esc(fileName)}')" class="btn btn-gold text-xs font-bold">
+                ⚡ Procesar (${o.piezas} pzs)
+              </button>
+            </div>
+          `).join('')}
+        </div>
+        <div class="flex justify-end"><button onclick="MartelaUI.closeModal()" class="btn btn-soft text-xs">Cerrar</button></div>
+      </div>
+    `;
+    window.MartelaUI.openModal('Selector de Pedido Detectado en Excel Real', html, 'max-w-xl');
+  }
+
+  function applyCoppelOrderFromExcel(numeroPedido, fileName = 'REPORTE-PEDIDOS-MUEBLES.xlsx') {
+    const db = window.apiFacade._getDB();
+    const rows = (db.coppel_dirty_excel_raw || []).filter(r => r.pedido === String(numeroPedido));
+    if (rows.length === 0) {
+      window.MartelaUI.toast(`No hay filas para el pedido ${numeroPedido}`, 'error');
+      return;
+    }
+
+    const rRates = db.metal_rates || {};
+    const fixUsd = Math.max(Number(rRates.kitco_spot_high_usd || rRates.fix_oro_hoy_usd || 2664.5), Number(rRates.west_metal_fix_pm_usd || rRates.fix_oro_ayer_usd || 2680), Number(rRates.fix_oro_ayer_usd || 2680));
+    const dof = Number(rRates.dof_tc_mxn || rRates.tipo_cambio_usd_mxn || 19.50);
+    const baseGramo = (fixUsd * 32.15 * dof) / 1000;
+    const metal10k = baseGramo * 0.438;
+    const metal14k = baseGramo * 0.616;
+
+    // Consolidar tiendas A-Z
+    const storeMap = {};
+    rows.forEach(r => {
+      const key = r.bodega_cod;
+      if (!storeMap[key]) {
+        const known = (db.coppel_branches || []).find(b => String(b.codigo_bodega_coppel) === String(key));
+        storeMap[key] = {
+          tienda_id: known?.tienda_id || `BODEGA-${key}`,
+          numero_sucursal: key,
+          codigo_bodega_coppel: key,
+          descriptivo_coppel: known?.descriptivo_coppel || r.iniciales || r.tienda.slice(0, 4),
+          cliente_sae_numero: known?.cliente_sae_numero || 10,
+          nombre: known?.nombre || `Coppel ${r.tienda}`,
+          cedis: r.cedis_receptor,
+          cedis_receptor: r.cedis_receptor,
+          zona: known?.zona || 'Nacional',
+          caja_sugerida: Object.keys(storeMap).length + 1,
+          sello_seguridad_bolsa: `Z008${400 + Object.keys(storeMap).length}`,
+          factura_sae: `C-00${4200 + Object.keys(storeMap).length}`,
+          piezas_solicitadas: 0,
+          piezas_asignadas_ids: [],
+          peso_total_g: 0,
+          skus: {},
+          estatus_empaque: 'PENDIENTE'
+        };
+      }
+      storeMap[key].piezas_solicitadas += r.piezas;
+      storeMap[key].peso_total_g += r.peso_estimado_g;
+      if (!storeMap[key].skus[r.clave_coppel]) {
+        storeMap[key].skus[r.clave_coppel] = { codigo: r.clave_coppel, articulo: r.articulo, modelo: r.modelo_martela, quilataje: r.quilataje, piezas: 0, peso_g: 0 };
+      }
+      storeMap[key].skus[r.clave_coppel].piezas += r.piezas;
+      storeMap[key].skus[r.clave_coppel].peso_g += r.peso_estimado_g;
+    });
+
+    const sucursales = Object.values(storeMap).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    const totalPiezas = sucursales.reduce((s, x) => s + x.piezas_solicitadas, 0);
+    const orderId = `COP-${numeroPedido}`;
+
+    const newOrder = {
+      order_id: orderId,
+      numero_pedido_coppel: String(numeroPedido),
+      cliente: 'Coppel S.A. de C.V.',
+      archivo_origen_nombre: fileName,
+      fecha_descarga: rows[0].fecha_elab,
+      fecha_entrega: rows[0].fecha_surtir || rows[0].fecha_elab,
+      total_piezas: totalPiezas,
+      piezas_asignadas: 0,
+      sello_seguridad_bolsa: 'Z008400',
+      factura_sae: 'C-004200',
+      estatus: 'CARGADO',
+      notas: `Pedido Real ${numeroPedido} consolidado A–Z hacia 3 CEDIS (${sucursales.length} tiendas)`,
+      sucursales
+    };
+
+    db.coppel_orders = [newOrder, ...(db.coppel_orders || []).filter(o => o.order_id !== orderId)];
+
+    // Regenerar Lote de Facturas Serie C y Formatos de Citas propagados
+    const newFacturas = sucursales.map((s, idx) => {
+      const firstSku = Object.values(s.skus)[0] || { codigo: '838601', articulo: 'JOYERIA 10K', quilataje: '10K' };
+      const is14 = firstSku.quilataje === '14K';
+      const mo = is14 ? 120 : 100;
+      const precioGramo = Number(((is14 ? metal14k : metal10k) + mo).toFixed(2));
+      const gramos = Number(s.peso_total_g.toFixed(2));
+      const importe = Number((gramos * precioGramo).toFixed(2));
+      return {
+        id_factura: `FAC-${numeroPedido}-${idx + 1}`,
+        order_id: orderId,
+        numero_pedido_coppel: String(numeroPedido),
+        fecha_elaboracion: rows[0].fecha_elab,
+        fecha_entrega_limite: rows[0].fecha_surtir || rows[0].fecha_elab,
+        dias_tolerancia: 5,
+        tienda_id: s.tienda_id,
+        codigo_bodega_coppel: s.codigo_bodega_coppel,
+        descriptivo_coppel: s.descriptivo_coppel,
+        cliente_sae_numero: s.cliente_sae_numero,
+        nombre_tienda: s.nombre,
+        cedis_receptor: s.cedis_receptor,
+        serie_c_folio: s.factura_sae,
+        uuid_fiscal: `B94E1A${10 + idx}-7C2D-4F11-9A3E-${numeroPedido}${idx}`,
+        material: 'ORO',
+        quilataje: is14 ? 14 : 10,
+        iva_porcentaje: 0.00,
+        uso_cfdi: 'G01',
+        clave_alterna_coppel: firstSku.codigo,
+        descripcion_sku: firstSku.articulo,
+        unidades_facturadas: s.piezas_solicitadas,
+        total_gramos_lote: gramos,
+        precio_gramo: precioGramo,
+        fix_aplicado_usd: fixUsd,
+        importe_total: importe,
+        estatus_portal: 'PENDIENTE',
+        evidencia_pantalla_url: '',
+        folio_comprobante_cedi: ''
+      };
+    });
+    db.coppel_facturas_lote = newFacturas;
+    coppelSelectedSemana = rows[0].semana;
+    window.apiFacade._saveDB(db);
+    window.MartelaUI.closeModal();
+    window.MartelaUI.toast(`✅ Pedido ${numeroPedido} (${totalPiezas} pzs, ${sucursales.length} tiendas) propagado a 5.1, 5.2, 5.3, 5.4 y 5.5`, 'success');
+    render(document.getElementById('contentContainer'));
   }
 
   function openConfirmUploadModal(data) {
@@ -2134,7 +2366,7 @@ window.MartelaCoppel = (function() {
 
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
           <button onclick="MartelaUI.closeModal()" class="btn btn-soft text-xs">Cerrar</button>
-          <button onclick="MartelaUI.closeModal(); MartelaUI.toast('Excel consolidado A-Z hacia Izcalli, Iztapalapa e Ixtapaluca (ahorro ~6 hrs)', 'success');" class="btn btn-gold text-xs">✓ Aplicar Consolidación al Despiece</button>
+          <button onclick="MartelaCoppel.applyCoppelOrderFromExcel('${esc(consolidated[0]?.pedido || '789030')}')" class="btn btn-gold text-xs">✓ Aplicar Consolidación al Despiece</button>
         </div>
       </div>
     `;
@@ -2603,6 +2835,81 @@ window.MartelaCoppel = (function() {
     window.MartelaUI.toast('📄 Hoja de Folios (Izt e Ixt + Izcalli) exportada', 'success');
   }
 
+  function exportHojaTrabajoExcel(orderId) {
+    const db = window.apiFacade._getDB();
+    if (typeof window.XLSX === 'undefined') {
+      window.MartelaUI.toast('Librería SheetJS no disponible', 'error');
+      return;
+    }
+    const order = (db.coppel_orders || []).find(o => o.order_id === orderId) || db.coppel_orders[0];
+    const rRates = db.metal_rates || {};
+    const fixUsd = Math.max(Number(rRates.kitco_spot_high_usd || rRates.fix_oro_hoy_usd || 2664.5), Number(rRates.west_metal_fix_pm_usd || rRates.fix_oro_ayer_usd || 2680), Number(rRates.fix_oro_ayer_usd || 2680));
+    const dof = Number(rRates.dof_tc_mxn || rRates.tipo_cambio_usd_mxn || 19.50);
+    const baseGramo = (fixUsd * 32.15 * dof) / 1000;
+    const metal10k = Number((baseGramo * 0.438).toFixed(2));
+    const metal14k = Number((baseGramo * 0.616).toFixed(2));
+    const pedidoNum = order?.numero_pedido_coppel || order?.order_id || '789030';
+
+    const buildCediSheet = (cediKey, cediTitle) => {
+      const sucs = (order?.sucursales || []).filter(s => (s.cedis_receptor || s.cedis) === cediKey);
+      const aoa = [
+        ['MARTELA, S.A. de C.V.'],
+        [`Concentración de Sucursales por Entregar en ${cediTitle}`],
+        [`Pedido N° ${pedidoNum} · FIX Base: $${fixUsd.toFixed(2)} USD · 10K: $${metal10k}/g · 14K: $${metal14k}/g`],
+        ['N°', 'Artículo Código', 'Modelo', 'Artículo', 'Costo Mano de Obra', 'Precio Metal', 'Total Precio', 'Piezas', 'Total Gramos', 'Total', 'Precio por Pieza', 'Peso Promedio', 'Importe a Facturar']
+      ];
+      sucs.forEach(s => {
+        aoa.push([`Bodega ${s.codigo_bodega_coppel || s.numero_sucursal}`, '', '', `Cliente N° ${s.cliente_sae_numero || 10}`, s.nombre, '', '', 'Factura:', s.factura_sae || '']);
+        const skuList = s.skus ? Object.values(s.skus) : [{ codigo: '838601', modelo: '403370182010 CORAZON', articulo: 'PULSERA10K', quilataje: '10K', piezas: s.piezas_solicitadas, peso_g: +(s.piezas_solicitadas * 1.9).toFixed(2) }];
+        skuList.forEach((k, i) => {
+          const is14 = k.quilataje === '14K';
+          const mo = is14 ? 120 : 100;
+          const metal = is14 ? metal14k : metal10k;
+          const totalPrecio = +(mo + metal).toFixed(2);
+          const tot = +(totalPrecio * k.peso_g).toFixed(2);
+          const pzaPrecio = +(tot / Math.max(1, k.piezas)).toFixed(2);
+          const pesoProm = +(k.peso_g / Math.max(1, k.piezas)).toFixed(4);
+          const impFact = +(pzaPrecio * k.piezas).toFixed(2);
+          aoa.push([i + 1, k.codigo, k.modelo, k.articulo, mo, metal, totalPrecio, k.piezas, k.peso_g, tot, pzaPrecio, pesoProm, impFact]);
+        });
+      });
+      return window.XLSX.utils.aoa_to_sheet(aoa);
+    };
+
+    const buildSurtidoSheet = (cediKey) => {
+      const sucs = (order?.sucursales || []).filter(s => (s.cedis_receptor || s.cedis) === cediKey);
+      const aoa = [
+        [`SURTIDO ${cediKey} · Pedido ${pedidoNum}`],
+        ['Proveedor: 23833 MARTELA SA DE CV'],
+        ['Bodega', 'Cliente SAE', 'Destino', 'Piezas', 'Gramos Est.']
+      ];
+      sucs.forEach(s => aoa.push([s.codigo_bodega_coppel || s.numero_sucursal, s.cliente_sae_numero || 10, s.nombre, s.piezas_solicitadas, +(s.peso_total_g || s.piezas_solicitadas * 1.9).toFixed(2)]));
+      return window.XLSX.utils.aoa_to_sheet(aoa);
+    };
+
+    const raw = db.coppel_dirty_excel_raw || [];
+    const totMap = {};
+    raw.forEach(r => {
+      if (!totMap[r.clave_coppel]) totMap[r.clave_coppel] = { codigo: r.clave_coppel, art: r.articulo, izc: 0, ixt: 0, izt: 0 };
+      if (r.cedis_receptor === 'IZCALLI') totMap[r.clave_coppel].izc += r.piezas;
+      if (r.cedis_receptor === 'IXTAPALUCA') totMap[r.clave_coppel].ixt += r.piezas;
+      if (r.cedis_receptor === 'IZTAPALAPA') totMap[r.clave_coppel].izt += r.piezas;
+    });
+    const totAoa = [[`Pedido ${pedidoNum}`, 'IZCALLI (30014)', 'IXTAPALUCA (30015)', 'IZTAPALAPA (30011)', 'TOTAL']];
+    Object.values(totMap).forEach(t => totAoa.push([`${t.codigo} · ${t.art}`, t.izc, t.ixt, t.izt, t.izc + t.ixt + t.izt]));
+
+    const wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, buildCediSheet('IZCALLI', 'Bodega Izcalli 30014'), 'Izcalli');
+    window.XLSX.utils.book_append_sheet(wb, buildCediSheet('IZTAPALAPA', 'Bodega Iztapalapa 30011'), 'Iztapalapa');
+    window.XLSX.utils.book_append_sheet(wb, buildCediSheet('IXTAPALUCA', 'Bodega Ixtapaluca 30015'), 'Ixtapaluca');
+    window.XLSX.utils.book_append_sheet(wb, buildSurtidoSheet('IZCALLI'), 'SURTIDO IZCALLI');
+    window.XLSX.utils.book_append_sheet(wb, buildSurtidoSheet('IZTAPALAPA'), 'SURTIDO IZTAPALAPA');
+    window.XLSX.utils.book_append_sheet(wb, buildSurtidoSheet('IXTAPALUCA'), 'SURTIDO IXTAPALUCA');
+    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(totAoa), 'TOTALES A SURTIR');
+    window.XLSX.writeFile(wb, `H.T._Pedido_${pedidoNum}_Martela.xlsx`);
+    window.MartelaUI.toast(`📑 Hoja de Trabajo H.T. (${pedidoNum}) con 7 pestañas exportada`, 'success');
+  }
+
   return {
     render,
     switchClientTab,
@@ -2610,6 +2917,8 @@ window.MartelaCoppel = (function() {
     setCoppelCediFilter,
     setCoppelSemanaFilter,
     openDirtyExcelCleanerModal,
+    applyCoppelOrderFromExcel,
+    exportHojaTrabajoExcel,
     openTotalesASurtirModal,
     exportFormatosCitasCoppel,
     exportFacturasAEntregarExcel,
