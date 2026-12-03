@@ -591,75 +591,78 @@ window.MartelaSeed = (function() {
   const coppel_cedis_receptores = [
     {
       id_cedi: "IZCALLI",
-      codigo_cedi: "B30014",
+      codigo_cedi: "30014",
+      descriptivo_cedis: "CTLZ",
       alias_corto: "B14",
       nombre: "Bodega Coppel Izcalli (Cuautitlán)",
       direccion: "Parque Industrial Cuamatla, Cuautitlán Izcalli, Edo. Méx.",
       recibe_devoluciones: false,
-      tiendas_asignadas: ["Laguna (B30004)", "Monterrey (B30006)", "Azcapotzalco (B30008)", "Izcalli (B30014)", "Tecámac (B30016)", "Tecámac II (B30030)", "Toluca (B30022)", "Monterrey II (B30023)"]
+      tiendas_asignadas: ["Laguna (30004)", "Monterrey (30006)", "Azcapotzalco (30008)", "Izcalli (30014)", "Tecámac (30016)", "Tecámac II (30030)", "Toluca (30022)", "Monterrey II (30023)"]
     },
     {
       id_cedi: "IZTAPALAPA",
-      codigo_cedi: "B30011",
+      codigo_cedi: "30011",
+      descriptivo_cedis: "IZTP",
       alias_corto: "B11",
       nombre: "Bodega Coppel Iztapalapa",
       direccion: "Calz. Ermita Iztapalapa 4020, Iztapalapa, CDMX",
       recibe_devoluciones: true,
-      tiendas_asignadas: ["Culiacán (B30001)", "León (B30002)", "Hermosillo (B30003)", "Guadalajara (B30007)", "Iztapalapa (B30011)", "Mexicali (B30013)", "Los Mochis (B30018)", "Guadalajara II (B30020)", "Tijuana (B30025)", "San Luis Potosí (B30028)"]
+      tiendas_asignadas: ["Culiacán (30001)", "León (30002)", "Hermosillo (30003)", "Guadalajara (30007)", "Iztapalapa (30011)", "Mexicali (30013)", "Los Mochis (30018)", "Guadalajara II (30020)", "Tijuana (30025)", "San Luis Potosí (30028)"]
     },
     {
       id_cedi: "IXTAPALUCA",
-      codigo_cedi: "B30015",
+      codigo_cedi: "30015",
+      descriptivo_cedis: "IXTP",
       alias_corto: "B15",
       nombre: "Bodega Coppel Ixtapaluca",
       direccion: "Carr. Federal México-Puebla Km 28.5, Ixtapaluca, Edo. Méx.",
       recibe_devoluciones: false,
-      tiendas_asignadas: ["Puebla (B30009)", "Villahermosa (B30010)", "Ixtapaluca (B30015)", "Mérida (B30017)", "Veracruz (B30019)", "Texcoco (B30024)", "Chihuahua (B30026)", "Aguascalientes (B30027)"]
+      tiendas_asignadas: ["Puebla (30009)", "Villahermosa (30010)", "Ixtapaluca (30015)", "Mérida (30017)", "Veracruz (30019)", "Texcoco (30024)", "Chihuahua (30026)", "Aguascalientes (30027)"]
     }
   ];
 
   const coppel_dirty_excel_raw = [
-    { semana: "Semana 1 (Actual)", pedido: "786889", fecha_elab: "2026-10-14", bodega_cod: "B30001", tienda: "Culiacán", cedi_receptor: "IZTAPALAPA", clave_coppel: "838601", modelo_martela: "MRT-AN-1042", quilataje: "10K", piezas: 6, peso_estimado_g: 11.40 },
-    { semana: "Semana 1 (Actual)", pedido: "786889", fecha_elab: "2026-10-14", bodega_cod: "B30009", tienda: "Puebla", cedi_receptor: "IXTAPALUCA", clave_coppel: "801333", modelo_martela: "MRT-ES-2018", quilataje: "14K", piezas: 5, peso_estimado_g: 26.50 },
-    { semana: "Semana 2 (Anterior)", pedido: "786510", fecha_elab: "2026-10-07", bodega_cod: "B30006", tienda: "Monterrey", cedi_receptor: "IZCALLI", clave_coppel: "838601", modelo_martela: "MRT-AN-1042", quilataje: "10K", piezas: 8, peso_estimado_g: 15.20 },
-    { semana: "Semana 1 (Actual)", pedido: "786889", fecha_elab: "2026-10-14", bodega_cod: "B30001", tienda: "Culiacán", cedi_receptor: "IZTAPALAPA", clave_coppel: "801333", modelo_martela: "MRT-CD-1105", quilataje: "10K", piezas: 11, peso_estimado_g: 37.80 },
-    { semana: "Semana 1 (Actual)", pedido: "786889", fecha_elab: "2026-10-14", bodega_cod: "B30014", tienda: "Izcalli", cedi_receptor: "IZCALLI", clave_coppel: "842110", modelo_martela: "MRT-AR-3090", quilataje: "14K", piezas: 9, peso_estimado_g: 16.20 },
-    { semana: "Semana 3 (Rezago)", pedido: "311901", fecha_elab: "2026-09-30", bodega_cod: "B30025", tienda: "Tijuana", cedi_receptor: "IZTAPALAPA", clave_coppel: "838601", modelo_martela: "MRT-AN-1042", quilataje: "10K", piezas: 12, peso_estimado_g: 22.80 },
-    { semana: "Semana 1 (Actual)", pedido: "786889", fecha_elab: "2026-10-14", bodega_cod: "B30009", tienda: "Puebla", cedi_receptor: "IXTAPALUCA", clave_coppel: "842110", modelo_martela: "MRT-DJ-4012", quilataje: "10K", piezas: 12, peso_estimado_g: 13.20 },
-    { semana: "Semana 1 (Actual)", pedido: "786889", fecha_elab: "2026-10-14", bodega_cod: "B30006", tienda: "Monterrey", cedi_receptor: "IZCALLI", clave_coppel: "838601", modelo_martela: "MRT-AN-1042", quilataje: "10K", piezas: 10, peso_estimado_g: 19.00 },
-    { semana: "Semana 1 (Actual)", pedido: "786889", fecha_elab: "2026-10-14", bodega_cod: "B30017", tienda: "Mérida", cedi_receptor: "IXTAPALUCA", clave_coppel: "801333", modelo_martela: "MRT-ES-2018", quilataje: "14K", piezas: 7, peso_estimado_g: 37.10 },
-    { semana: "Semana 1 (Actual)", pedido: "786889", fecha_elab: "2026-10-14", bodega_cod: "B30002", tienda: "León", cedi_receptor: "IZTAPALAPA", clave_coppel: "838601", modelo_martela: "MRT-AN-1042", quilataje: "10K", piezas: 9, peso_estimado_g: 17.10 },
-    { semana: "Semana 1 (Actual)", pedido: "786889", fecha_elab: "2026-10-14", bodega_cod: "B30016", tienda: "Tecámac", cedi_receptor: "IZCALLI", clave_coppel: "842110", modelo_martela: "MRT-CD-1105", quilataje: "10K", piezas: 8, peso_estimado_g: 27.50 },
-    { semana: "Semana 2 (Anterior)", pedido: "786510", fecha_elab: "2026-10-07", bodega_cod: "B30019", tienda: "Veracruz", cedi_receptor: "IXTAPALUCA", clave_coppel: "801333", modelo_martela: "MRT-DJ-4012", quilataje: "10K", piezas: 14, peso_estimado_g: 15.40 }
+    { semana: "Pedido 789030 (13-11-2026)", pedido: "789030", fecha_elab: "2026-11-13", fecha_surtir: "2026-11-29", bodega_cod: "30001", iniciales: "CUL", tienda: "CULIACAN", cedi_receptor: "IZTAPALAPA", clave_coppel: "838601", articulo: "PULSERA10K", modelo_martela: "403370182010 CORAZON", quilataje: "10K", piezas: 5, peso_estimado_g: 9.50 },
+    { semana: "Pedido 789030 (13-11-2026)", pedido: "789030", fecha_elab: "2026-11-13", fecha_surtir: "2026-11-29", bodega_cod: "30010", iniciales: "VLL", tienda: "VILLAHERMOSA", cedi_receptor: "IXTAPALUCA", clave_coppel: "838601", articulo: "PULSERA10K", modelo_martela: "403370182010 CORAZON", quilataje: "10K", piezas: 6, peso_estimado_g: 11.40 },
+    { semana: "Pedido 789745 (20-11-2026)", pedido: "789745", fecha_elab: "2026-11-20", fecha_surtir: "2026-12-06", bodega_cod: "30020", iniciales: "GD2", tienda: "GUADALAJARA II", cedi_receptor: "IZTAPALAPA", clave_coppel: "807968", articulo: "COLLAR 10K", modelo_martela: "606750452010", quilataje: "10K", piezas: 3, peso_estimado_g: 10.20 },
+    { semana: "Pedido 789030 (13-11-2026)", pedido: "789030", fecha_elab: "2026-11-13", fecha_surtir: "2026-11-29", bodega_cod: "30001", iniciales: "CUL", tienda: "CULIACAN", cedi_receptor: "IZTAPALAPA", clave_coppel: "801333", articulo: "PL CORAZON ESLABONADO", modelo_martela: "403380182010", quilataje: "10K", piezas: 4, peso_estimado_g: 13.60 },
+    { semana: "Pedido 789030 (13-11-2026)", pedido: "789030", fecha_elab: "2026-11-13", fecha_surtir: "2026-11-29", bodega_cod: "30014", iniciales: "IZC", tienda: "IZCALLI", cedi_receptor: "IZCALLI", clave_coppel: "801333", articulo: "PL CORAZON ESLABONADO", modelo_martela: "403380182010", quilataje: "10K", piezas: 1, peso_estimado_g: 3.40 },
+    { semana: "Pedido 788436 (06-11-2026)", pedido: "788436", fecha_elab: "2026-11-06", fecha_surtir: "2026-11-22", bodega_cod: "30025", iniciales: "TIJ", tienda: "TIJUANA", cedi_receptor: "IZTAPALAPA", clave_coppel: "838601", articulo: "PULSERA10K", modelo_martela: "403370182010 CORAZON", quilataje: "10K", piezas: 12, peso_estimado_g: 22.80 },
+    { semana: "Pedido 789030 (13-11-2026)", pedido: "789030", fecha_elab: "2026-11-13", fecha_surtir: "2026-11-29", bodega_cod: "30008", iniciales: "MEX", tienda: "AZCAPOTZALCO", cedi_receptor: "IZCALLI", clave_coppel: "838601", articulo: "PULSERA10K", modelo_martela: "403370182010 CORAZON", quilataje: "10K", piezas: 7, peso_estimado_g: 13.30 },
+    { semana: "Pedido 789030 (13-11-2026)", pedido: "789030", fecha_elab: "2026-11-13", fecha_surtir: "2026-11-29", bodega_cod: "30006", iniciales: "MTY", tienda: "MONTERREY", cedi_receptor: "IZCALLI", clave_coppel: "838601", articulo: "PULSERA10K", modelo_martela: "403370182010 CORAZON", quilataje: "10K", piezas: 2, peso_estimado_g: 3.80 },
+    { semana: "Pedido 789030 (13-11-2026)", pedido: "789030", fecha_elab: "2026-11-13", fecha_surtir: "2026-11-29", bodega_cod: "30017", iniciales: "MER", tienda: "MERIDA", cedi_receptor: "IXTAPALUCA", clave_coppel: "838601", articulo: "PULSERA10K", modelo_martela: "403370182010 CORAZON", quilataje: "10K", piezas: 9, peso_estimado_g: 17.10 },
+    { semana: "Pedido 789030 (13-11-2026)", pedido: "789030", fecha_elab: "2026-11-13", fecha_surtir: "2026-11-29", bodega_cod: "30002", iniciales: "LEN", tienda: "LEON", cedi_receptor: "IZTAPALAPA", clave_coppel: "838601", articulo: "PULSERA10K", modelo_martela: "403370182010 CORAZON", quilataje: "10K", piezas: 2, peso_estimado_g: 3.80 },
+    { semana: "Pedido 789030 (13-11-2026)", pedido: "789030", fecha_elab: "2026-11-13", fecha_surtir: "2026-11-29", bodega_cod: "30016", iniciales: "TEC", tienda: "TECAMAC", cedi_receptor: "IZCALLI", clave_coppel: "838601", articulo: "PULSERA10K", modelo_martela: "403370182010 CORAZON", quilataje: "10K", piezas: 5, peso_estimado_g: 9.50 },
+    { semana: "Pedido 789745 (20-11-2026)", pedido: "789745", fecha_elab: "2026-11-20", fecha_surtir: "2026-12-06", bodega_cod: "30030", iniciales: "TII", tienda: "TECAMAC II", cedi_receptor: "IZCALLI", clave_coppel: "807968", articulo: "COLLAR 10K", modelo_martela: "606750452010", quilataje: "10K", piezas: 2, peso_estimado_g: 6.80 }
   ];
 
   const coppel_branches = [
-    { tienda_id: "3032-CANCUN", numero_sucursal: "3032", codigo_bodega_coppel: "B30017", nombre: "3032 MLS Cancún / Coppel Mérida", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Sureste", caja_sugerida: 1, sello_seguridad: "Z008340", factura_sae: "C-004120" },
-    { tienda_id: "3050-SANTAFE", numero_sucursal: "3050", codigo_bodega_coppel: "B30008", nombre: "3050 Azcapotzalco / Santa Fe", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Centro", caja_sugerida: 1, sello_seguridad: "Z008341", factura_sae: "C-004121" },
-    { tienda_id: "4015-ECATEPEC", numero_sucursal: "4015", codigo_bodega_coppel: "B30016", nombre: "4015 Tecámac / Ecatepec", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Oriente", caja_sugerida: 2, sello_seguridad: "Z008342", factura_sae: "C-004122" },
-    { tienda_id: "4031-TEXCOCO", numero_sucursal: "4031", codigo_bodega_coppel: "B30024", nombre: "4031 Texcoco Centro", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Oriente", caja_sugerida: 2, sello_seguridad: "Z008343", factura_sae: "C-004123" },
-    { tienda_id: "COP-001", numero_sucursal: "1001", codigo_bodega_coppel: "B30014", nombre: "Coppel Izcalli (Cuautitlán)", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Norte", caja_sugerida: 3, sello_seguridad: "Z008344", factura_sae: "C-004124" },
-    { tienda_id: "COP-002", numero_sucursal: "1002", codigo_bodega_coppel: "B30030", nombre: "Coppel Tecámac II", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Norte", caja_sugerida: 3, sello_seguridad: "Z008345", factura_sae: "C-004125" },
-    { tienda_id: "COP-004", numero_sucursal: "1004", codigo_bodega_coppel: "B30009", nombre: "Coppel Puebla Centro", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Sur", caja_sugerida: 4, sello_seguridad: "Z008346", factura_sae: "C-004126" },
-    { tienda_id: "COP-005", numero_sucursal: "1005", codigo_bodega_coppel: "B30010", nombre: "Coppel Villahermosa", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Sur", caja_sugerida: 4, sello_seguridad: "Z008347", factura_sae: "C-004127" },
-    { tienda_id: "COP-006", numero_sucursal: "1006", codigo_bodega_coppel: "B30028", nombre: "Coppel San Luis Potosí", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Bajío", caja_sugerida: 5, sello_seguridad: "Z008348", factura_sae: "C-004128" },
-    { tienda_id: "COP-007", numero_sucursal: "1007", codigo_bodega_coppel: "B30007", nombre: "Coppel Guadalajara", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Occidente", caja_sugerida: 5, sello_seguridad: "Z008349", factura_sae: "C-004129" },
-    { tienda_id: "COP-008", numero_sucursal: "1008", codigo_bodega_coppel: "B30020", nombre: "Coppel Guadalajara II", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Occidente", caja_sugerida: 6, sello_seguridad: "Z008350", factura_sae: "C-004130" },
-    { tienda_id: "COP-009", numero_sucursal: "1009", codigo_bodega_coppel: "B30001", nombre: "Coppel Culiacán", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 6, sello_seguridad: "Z008351", factura_sae: "C-004131" },
-    { tienda_id: "COP-010", numero_sucursal: "1010", codigo_bodega_coppel: "B30006", nombre: "Coppel Monterrey", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Noreste", caja_sugerida: 7, sello_seguridad: "Z008352", factura_sae: "C-004132" },
-    { tienda_id: "COP-011", numero_sucursal: "1011", codigo_bodega_coppel: "B30023", nombre: "Coppel Monterrey II", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Noreste", caja_sugerida: 7, sello_seguridad: "Z008353", factura_sae: "C-004133" },
-    { tienda_id: "COP-012", numero_sucursal: "1012", codigo_bodega_coppel: "B30004", nombre: "Coppel Laguna", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Norte", caja_sugerida: 8, sello_seguridad: "Z008354", factura_sae: "C-004134" },
-    { tienda_id: "COP-013", numero_sucursal: "1013", codigo_bodega_coppel: "B30002", nombre: "Coppel León", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Bajío", caja_sugerida: 8, sello_seguridad: "Z008355", factura_sae: "C-004135" },
-    { tienda_id: "COP-014", numero_sucursal: "1014", codigo_bodega_coppel: "B30003", nombre: "Coppel Hermosillo", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 9, sello_seguridad: "Z008356", factura_sae: "C-004136" },
-    { tienda_id: "COP-015", numero_sucursal: "1015", codigo_bodega_coppel: "B30022", nombre: "Coppel Toluca", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Centro", caja_sugerida: 9, sello_seguridad: "Z008357", factura_sae: "C-004137" },
-    { tienda_id: "COP-016", numero_sucursal: "1016", codigo_bodega_coppel: "B30015", nombre: "Coppel Ixtapaluca", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Oriente", caja_sugerida: 10, sello_seguridad: "Z008358", factura_sae: "C-004138" },
-    { tienda_id: "COP-017", numero_sucursal: "1017", codigo_bodega_coppel: "B30019", nombre: "Coppel Veracruz", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Golfo", caja_sugerida: 10, sello_seguridad: "Z008359", factura_sae: "C-004139" },
-    { tienda_id: "COP-018", numero_sucursal: "1018", codigo_bodega_coppel: "B30026", nombre: "Coppel Chihuahua", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Norte", caja_sugerida: 11, sello_seguridad: "Z008360", factura_sae: "C-004140" },
-    { tienda_id: "COP-019", numero_sucursal: "1019", codigo_bodega_coppel: "B30027", nombre: "Coppel Aguascalientes", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Bajío", caja_sugerida: 11, sello_seguridad: "Z008361", factura_sae: "C-004141" },
-    { tienda_id: "COP-020", numero_sucursal: "1020", codigo_bodega_coppel: "B30011", nombre: "Coppel Iztapalapa", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Centro", caja_sugerida: 12, sello_seguridad: "Z008362", factura_sae: "C-004142" },
-    { tienda_id: "COP-022", numero_sucursal: "1022", codigo_bodega_coppel: "B30013", nombre: "Coppel Mexicali", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 12, sello_seguridad: "Z008363", factura_sae: "C-004143" },
-    { tienda_id: "COP-024", numero_sucursal: "1024", codigo_bodega_coppel: "B30018", nombre: "Coppel Los Mochis", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 13, sello_seguridad: "Z008364", factura_sae: "C-004144" },
-    { tienda_id: "COP-025", numero_sucursal: "1025", codigo_bodega_coppel: "B30025", nombre: "Coppel Tijuana", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 13, sello_seguridad: "Z008365", factura_sae: "C-004145" }
+    { tienda_id: "3032-CANCUN", numero_sucursal: "3032", codigo_bodega_coppel: "30017", descriptivo_coppel: "MRDA", cliente_sae_numero: 21, nombre: "3032 MLS Cancún / Coppel Mérida", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Sureste", caja_sugerida: 1, sello_seguridad: "Z008340", factura_sae: "C-004120" },
+    { tienda_id: "3050-SANTAFE", numero_sucursal: "3050", codigo_bodega_coppel: "30008", descriptivo_coppel: "AZCP", cliente_sae_numero: 11, nombre: "3050 Azcapotzalco / Santa Fe", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Centro", caja_sugerida: 1, sello_seguridad: "Z008341", factura_sae: "C-004121" },
+    { tienda_id: "4015-ECATEPEC", numero_sucursal: "4015", codigo_bodega_coppel: "30016", descriptivo_coppel: "TCMC", cliente_sae_numero: 18, nombre: "4015 Tecámac / Ecatepec", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Oriente", caja_sugerida: 2, sello_seguridad: "Z008342", factura_sae: "C-004122" },
+    { tienda_id: "4031-TEXCOCO", numero_sucursal: "4031", codigo_bodega_coppel: "30024", descriptivo_coppel: "TXCC", cliente_sae_numero: 24, nombre: "4031 Texcoco Centro", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Oriente", caja_sugerida: 2, sello_seguridad: "Z008343", factura_sae: "C-004123" },
+    { tienda_id: "COP-001", numero_sucursal: "1001", codigo_bodega_coppel: "30014", descriptivo_coppel: "CTLZ", cliente_sae_numero: 16, nombre: "Coppel Izcalli (Cuautitlán)", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Norte", caja_sugerida: 3, sello_seguridad: "Z008344", factura_sae: "C-004124" },
+    { tienda_id: "COP-002", numero_sucursal: "1002", codigo_bodega_coppel: "30030", descriptivo_coppel: "TCM2", cliente_sae_numero: 23, nombre: "Coppel Tecámac II", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Norte", caja_sugerida: 3, sello_seguridad: "Z008345", factura_sae: "C-004125" },
+    { tienda_id: "COP-004", numero_sucursal: "1004", codigo_bodega_coppel: "30009", descriptivo_coppel: "PBLA", cliente_sae_numero: 19, nombre: "Coppel Puebla Centro", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Sur", caja_sugerida: 4, sello_seguridad: "Z008346", factura_sae: "C-004126" },
+    { tienda_id: "COP-005", numero_sucursal: "1005", codigo_bodega_coppel: "30010", descriptivo_coppel: "VLLH", cliente_sae_numero: 20, nombre: "Coppel Villahermosa", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Sur", caja_sugerida: 4, sello_seguridad: "Z008347", factura_sae: "C-004127" },
+    { tienda_id: "COP-006", numero_sucursal: "1006", codigo_bodega_coppel: "30028", descriptivo_coppel: "SLPS", cliente_sae_numero: 28, nombre: "Coppel San Luis Potosí", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Bajío", caja_sugerida: 5, sello_seguridad: "Z008348", factura_sae: "C-004128" },
+    { tienda_id: "COP-007", numero_sucursal: "1007", codigo_bodega_coppel: "30007", descriptivo_coppel: "GDLJ", cliente_sae_numero: 10, nombre: "Coppel Guadalajara", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Occidente", caja_sugerida: 5, sello_seguridad: "Z008349", factura_sae: "C-004129" },
+    { tienda_id: "COP-008", numero_sucursal: "1008", codigo_bodega_coppel: "30020", descriptivo_coppel: "GDLJII", cliente_sae_numero: 22, nombre: "Coppel Guadalajara II", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Occidente", caja_sugerida: 6, sello_seguridad: "Z008350", factura_sae: "C-004130" },
+    { tienda_id: "COP-009", numero_sucursal: "1009", codigo_bodega_coppel: "30001", descriptivo_coppel: "CLCN", cliente_sae_numero: 12, nombre: "Coppel Culiacán", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 6, sello_seguridad: "Z008351", factura_sae: "C-004131" },
+    { tienda_id: "COP-010", numero_sucursal: "1010", codigo_bodega_coppel: "30006", descriptivo_coppel: "MTRY", cliente_sae_numero: 9, nombre: "Coppel Monterrey", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Noreste", caja_sugerida: 7, sello_seguridad: "Z008352", factura_sae: "C-004132" },
+    { tienda_id: "COP-011", numero_sucursal: "1011", codigo_bodega_coppel: "30023", descriptivo_coppel: "MTR2", cliente_sae_numero: 25, nombre: "Coppel Monterrey II", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Noreste", caja_sugerida: 7, sello_seguridad: "Z008353", factura_sae: "C-004133" },
+    { tienda_id: "COP-012", numero_sucursal: "1012", codigo_bodega_coppel: "30004", descriptivo_coppel: "GPLC", cliente_sae_numero: 8, nombre: "Coppel Laguna", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Norte", caja_sugerida: 8, sello_seguridad: "Z008354", factura_sae: "C-004134" },
+    { tienda_id: "COP-013", numero_sucursal: "1013", codigo_bodega_coppel: "30002", descriptivo_coppel: "LEON", cliente_sae_numero: 13, nombre: "Coppel León", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Bajío", caja_sugerida: 8, sello_seguridad: "Z008355", factura_sae: "C-004135" },
+    { tienda_id: "COP-014", numero_sucursal: "1014", codigo_bodega_coppel: "30003", descriptivo_coppel: "HLLO", cliente_sae_numero: 14, nombre: "Coppel Hermosillo", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 9, sello_seguridad: "Z008356", factura_sae: "C-004136" },
+    { tienda_id: "COP-015", numero_sucursal: "1015", codigo_bodega_coppel: "30022", descriptivo_coppel: "TOLC", cliente_sae_numero: 17, nombre: "Coppel Toluca", cedis: "IZCALLI", cedis_receptor: "IZCALLI", zona: "Centro", caja_sugerida: 9, sello_seguridad: "Z008357", factura_sae: "C-004137" },
+    { tienda_id: "COP-016", numero_sucursal: "1016", codigo_bodega_coppel: "30015", descriptivo_coppel: "IXTP", cliente_sae_numero: 26, nombre: "Coppel Ixtapaluca", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Oriente", caja_sugerida: 10, sello_seguridad: "Z008358", factura_sae: "C-004138" },
+    { tienda_id: "COP-017", numero_sucursal: "1017", codigo_bodega_coppel: "30019", descriptivo_coppel: "VRCZ", cliente_sae_numero: 27, nombre: "Coppel Veracruz", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Golfo", caja_sugerida: 10, sello_seguridad: "Z008359", factura_sae: "C-004139" },
+    { tienda_id: "COP-018", numero_sucursal: "1018", codigo_bodega_coppel: "30026", descriptivo_coppel: "CHUA", cliente_sae_numero: 29, nombre: "Coppel Chihuahua", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Norte", caja_sugerida: 11, sello_seguridad: "Z008360", factura_sae: "C-004140" },
+    { tienda_id: "COP-019", numero_sucursal: "1019", codigo_bodega_coppel: "30027", descriptivo_coppel: "AGSC", cliente_sae_numero: 30, nombre: "Coppel Aguascalientes", cedis: "IXTAPALUCA", cedis_receptor: "IXTAPALUCA", zona: "Bajío", caja_sugerida: 11, sello_seguridad: "Z008361", factura_sae: "C-004141" },
+    { tienda_id: "COP-020", numero_sucursal: "1020", codigo_bodega_coppel: "30011", descriptivo_coppel: "IZTP", cliente_sae_numero: 31, nombre: "Coppel Iztapalapa", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Centro", caja_sugerida: 12, sello_seguridad: "Z008362", factura_sae: "C-004142" },
+    { tienda_id: "COP-022", numero_sucursal: "1022", codigo_bodega_coppel: "30013", descriptivo_coppel: "MXCL", cliente_sae_numero: 15, nombre: "Coppel Mexicali", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 12, sello_seguridad: "Z008363", factura_sae: "C-004143" },
+    { tienda_id: "COP-024", numero_sucursal: "1024", codigo_bodega_coppel: "30018", descriptivo_coppel: "LMCH", cliente_sae_numero: 32, nombre: "Coppel Los Mochis", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 13, sello_seguridad: "Z008364", factura_sae: "C-004144" },
+    { tienda_id: "COP-025", numero_sucursal: "1025", codigo_bodega_coppel: "30025", descriptivo_coppel: "TJNA", cliente_sae_numero: 33, nombre: "Coppel Tijuana", cedis: "IZTAPALAPA", cedis_receptor: "IZTAPALAPA", zona: "Noroeste", caja_sugerida: 13, sello_seguridad: "Z008365", factura_sae: "C-004145" }
   ];
 
   // =========================================================================
@@ -855,6 +858,8 @@ window.MartelaSeed = (function() {
       dias_tolerancia: 5,
       tienda_id: b.tienda_id,
       codigo_bodega_coppel: b.codigo_bodega_coppel,
+      descriptivo_coppel: b.descriptivo_coppel || "DEST",
+      cliente_sae_numero: b.cliente_sae_numero || (10 + idx),
       nombre_tienda: b.nombre,
       cedis_receptor: b.cedis_receptor,
       serie_c_folio: `C-00${4120 + idx}`,
@@ -864,6 +869,8 @@ window.MartelaSeed = (function() {
       iva_porcentaje: 0.00, // Esquema 2: Oro 0% IVA estricto
       uso_cfdi: idx % 2 === 0 ? "G01" : "E01",
       clave_alterna_coppel: idx % 2 === 0 ? "838601" : "801333",
+      descripcion_sku: idx % 2 === 0 ? "PL SILUETAS CORAZONES" : "PL CORAZON ESLABONADO",
+      unidades_facturadas: idx < 22 ? 17 : 16,
       total_gramos_lote: gramos,
       precio_gramo: precioGramo,
       fix_aplicado_usd: 2680.00,

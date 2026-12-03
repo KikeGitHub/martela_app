@@ -8,7 +8,7 @@
 window.MartelaCoppel = (function() {
   let currentClientTab = 'coppel'; // 'coppel' | 'montepio' | 'mayoristas'
   let coppelSubTab = 'carga'; // 'carga' | 'cotizador' | 'facturas' | 'portal' | 'folios'
-  let coppelSelectedSemana = 'Semana 1 (Actual)';
+  let coppelSelectedSemana = 'Pedido 789030 (13-11-2026)';
   let coppelCediFilter = ''; // '' | 'IZCALLI' | 'IZTAPALAPA' | 'IXTAPALUCA'
   const expandedBranches = new Set();
   let coppelPage = 1;
@@ -272,6 +272,9 @@ window.MartelaCoppel = (function() {
         <div class="flex flex-wrap gap-2">
           <button onclick="MartelaCoppel.openDirtyExcelCleanerModal()" class="btn btn-soft text-xs border-amber-500/40 text-amber-700 dark:text-amber-300 font-semibold" title="Ver cómo el sistema consolida el Excel multi-semana de Coppel y lo agrupa en 3 CEDIS">
             <span>🧹</span> Consolidar Excel Coppel (${dirtyRows.length} filas)
+          </button>
+          <button onclick="MartelaCoppel.openTotalesASurtirModal()" class="btn btn-soft text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-semibold" title="Ver resumen TOTALES A SURTIR para Almacén y Cliente N° SAE">
+            <span>📦</span> TOTALES A SURTIR (Almacén)
           </button>
           <button onclick="MartelaCoppel.openInitialFileWithPhotosModal('${activeOrder.order_id}')" class="btn btn-soft text-xs" title="Ver Archivo Inicial con Fotografías y Desglose por Modelo">
             <span>📸</span> Archivo Inicial (con Fotos)
@@ -2148,9 +2151,13 @@ window.MartelaCoppel = (function() {
     const dof = Number(r.dof_tc_mxn || r.tipo_cambio_usd_mxn || 19.50);
     const maxHoy = Math.max(kitco, west);
     const fixAplicado = Math.max(maxHoy, ayer);
-    const gramo24k = (fixAplicado * dof) / 31.1035;
-    const gramo10k = gramo24k * 0.41667;
-    const gramo14k = gramo24k * 0.58333;
+    // Fórmulas exactas de Cotización Coppel -2026.xlsx:
+    // Precio en Dólares = Fix * 32.15 | Precio por Gramo Base = (Fix * 32.15 * T.C.) / 1000
+    // Precio 10 Kt = Precio Base * 0.438 (10/24 * 1.05 merma) | Precio 14 Kt = Precio Base * 0.616 (14/24 * 1.056 merma)
+    const precioDolaresFactor = fixAplicado * 32.15;
+    const gramo24k = (precioDolaresFactor * dof) / 1000;
+    const gramo10k = gramo24k * 0.438;
+    const gramo14k = gramo24k * 0.616;
 
     return `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -2187,20 +2194,24 @@ window.MartelaCoppel = (function() {
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
             <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-              <div class="text-slate-400 text-[10px]">GRAMO ORO FINO 24K</div>
+              <div class="text-slate-400 text-[10px]">PRECIO BASE GRAMO (×32.15/1000)</div>
               <div class="text-lg font-black text-slate-900 dark:text-white mt-1">${money(gramo24k)}</div>
-              <div class="text-[10px] text-slate-500">(${fixAplicado.toFixed(2)} × ${dof.toFixed(2)}) / 31.1035</div>
+              <div class="text-[10px] text-slate-500">(${fixAplicado.toFixed(2)} × 32.15 × ${dof.toFixed(2)}) / 1000</div>
             </div>
             <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-300/40">
-              <div class="text-amber-700 dark:text-amber-400 text-[10px] font-bold">ORO 10K (0.41667) + M.O.</div>
+              <div class="text-amber-700 dark:text-amber-400 text-[10px] font-bold">ORO 10K (×0.438 c/5% merma)</div>
               <div class="text-lg font-black text-slate-900 dark:text-white mt-1">${money(gramo10k)} /g metal</div>
-              <div class="text-[10px] text-emerald-600 font-bold">Precio Adenda (+$68 M.O.): ${money(gramo10k + 68)}/g (IVA 0%)</div>
+              <div class="text-[10px] text-emerald-600 font-bold">Adenda H.T. (+$100 M.O.): ${money(gramo10k + 100)}/g</div>
             </div>
             <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-300/40">
-              <div class="text-amber-700 dark:text-amber-400 text-[10px] font-bold">ORO 14K (0.58333) + M.O.</div>
+              <div class="text-amber-700 dark:text-amber-400 text-[10px] font-bold">ORO 14K (×0.616 c/5.6% merma)</div>
               <div class="text-lg font-black text-slate-900 dark:text-white mt-1">${money(gramo14k)} /g metal</div>
-              <div class="text-[10px] text-emerald-600 font-bold">Precio Adenda (+$75 M.O.): ${money(gramo14k + 75)}/g (IVA 0%)</div>
+              <div class="text-[10px] text-emerald-600 font-bold">Adenda H.T. (+$120 M.O.): ${money(gramo14k + 120)}/g</div>
             </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+            <b>Fórmulas H.T. Coppel:</b> Total Precio/g = M.O. + Metal · Total = Total Precio × Gramos · Precio/Pieza = Total / Piezas · Peso Promedio = Gramos / Piezas · Importe = Precio/Pieza × Piezas
           </div>
         </div>
       </div>
@@ -2226,9 +2237,14 @@ window.MartelaCoppel = (function() {
             <h3 class="text-sm font-bold text-slate-900 dark:text-white">5.3 Lote de Facturación Masiva Serie C (${facturasLote.length} Facturas) &amp; Adenda Coppel</h3>
             <p class="text-xs text-slate-400">Esquema 2 Oro (IVA 0%) · Uso CFDI G01/E01 · Total Lote: <b class="text-emerald-600">${money(totalImporte)}</b></p>
           </div>
-          <button onclick="MartelaCoppel.downloadSerieCZipSimulation('${activeOrder.order_id}')" class="btn btn-gold text-xs font-bold">
-            <span>📦</span> Descargar Lote por CEDI (/Izcalli, /Iztapalapa, /Ixtapaluca)
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="MartelaCoppel.exportFormatosCitasCoppel('${activeOrder.order_id}')" class="btn btn-soft text-xs border-amber-500/40 text-amber-700 dark:text-amber-300 font-bold" title="Exporta los 3 archivos oficiales BASE PARA PROVEEDOR (Izcalli, Iztapalapa, Ixtapaluca)">
+              <span>📅</span> Generar 3 Formatos de Citas (.xlsx)
+            </button>
+            <button onclick="MartelaCoppel.downloadSerieCZipSimulation('${activeOrder.order_id}')" class="btn btn-gold text-xs font-bold">
+              <span>📦</span> Descargar Lote por CEDI (/Izcalli, /Iztapalapa, /Ixtapaluca)
+            </button>
+          </div>
         </div>
 
         <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
@@ -2402,9 +2418,14 @@ window.MartelaCoppel = (function() {
             <h3 class="text-sm font-bold text-slate-900 dark:text-white">5.5 Hoja Digital de Control de Folios CEDI (Cero Facturas Extraviadas)</h3>
             <p class="text-xs text-slate-400">Reemplaza la hoja manual de Elisa: vincula cada factura Serie C con el folio de contra-recibo capturado por el chofer en ventanilla.</p>
           </div>
-          <button onclick="MartelaApp.switchTab('logistics')" class="btn btn-gold text-xs font-bold">
-            <span>🚚</span> Abrir PWA Chofer (Validar Folios en CEDI)
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="MartelaCoppel.exportFacturasAEntregarExcel('${activeOrder.order_id}')" class="btn btn-soft text-xs font-semibold" title="Exportar formato oficial Facturas a entregar (Hojas Izt e Ixt + Izcalli)">
+              <span>📄</span> Exportar Hoja Folios (Izt/Ixt + Izcalli)
+            </button>
+            <button onclick="MartelaApp.switchTab('logistics')" class="btn btn-gold text-xs font-bold">
+              <span>🚚</span> Abrir PWA Chofer (Validar Folios en CEDI)
+            </button>
+          </div>
         </div>
 
         <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
@@ -2450,6 +2471,138 @@ window.MartelaCoppel = (function() {
     render(document.getElementById('contentContainer'));
   }
 
+  function openTotalesASurtirModal() {
+    const db = window.apiFacade._getDB();
+    const raw = db.coppel_dirty_excel_raw || [];
+    const { esc } = window.MartelaUI;
+
+    const skuTotals = {};
+    raw.forEach(r => {
+      const k = r.clave_coppel;
+      if (!skuTotals[k]) {
+        skuTotals[k] = { codigo: k, articulo: r.articulo || r.modelo_martela, modelo: r.modelo_martela, izcalli: 0, ixtapaluca: 0, iztapalapa: 0 };
+      }
+      if (r.cedis_receptor === 'IZCALLI') skuTotals[k].izcalli += r.piezas;
+      if (r.cedis_receptor === 'IXTAPALUCA') skuTotals[k].ixtapaluca += r.piezas;
+      if (r.cedis_receptor === 'IZTAPALAPA') skuTotals[k].iztapalapa += r.piezas;
+    });
+
+    const rows = Object.values(skuTotals);
+    const modalHtml = `
+      <div class="space-y-4 text-xs">
+        <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-500/30">
+          <div class="font-bold text-emerald-800 dark:text-emerald-300">Hoja de Trabajo · Pestaña TOTALES A SURTIR (Para Almacén)</div>
+          <div class="text-[11px] text-slate-600 dark:text-slate-300">Consolida automáticamente las piezas por Código Coppel entre Izcalli (30014), Ixtapaluca (30015) e Iztapalapa (30011).</div>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left font-mono text-xs">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 uppercase">
+              <tr>
+                <th class="p-2.5">Código Coppel</th>
+                <th class="p-2.5">Artículo / Modelo</th>
+                <th class="p-2.5 text-center">IZCALLI (30014)</th>
+                <th class="p-2.5 text-center">IXTAPALUCA (30015)</th>
+                <th class="p-2.5 text-center">IZTAPALAPA (30011)</th>
+                <th class="p-2.5 text-center font-black">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              ${rows.map(r => {
+                const tot = r.izcalli + r.ixtapaluca + r.iztapalapa;
+                return `
+                  <tr>
+                    <td class="p-2.5 font-bold text-amber-600 dark:text-amber-400">${esc(r.codigo)}</td>
+                    <td class="p-2.5 font-sans"><b>${esc(r.articulo)}</b> <span class="text-slate-400">· ${esc(r.modelo)}</span></td>
+                    <td class="p-2.5 text-center">${r.izcalli}</td>
+                    <td class="p-2.5 text-center">${r.ixtapaluca}</td>
+                    <td class="p-2.5 text-center">${r.iztapalapa}</td>
+                    <td class="p-2.5 text-center font-black text-emerald-600 dark:text-emerald-400">${tot}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button onclick="window.print()" class="btn btn-soft text-xs">🖨️ Imprimir Hoja Almacén</button>
+          <button onclick="MartelaUI.closeModal()" class="btn btn-gold text-xs">Cerrar</button>
+        </div>
+      </div>
+    `;
+    window.MartelaUI.openModal('Matriz TOTALES A SURTIR — Hoja de Trabajo Coppel', modalHtml, 'max-w-3xl');
+  }
+
+  function exportFormatosCitasCoppel(orderId) {
+    const db = window.apiFacade._getDB();
+    const cedisList = db.coppel_cedis_receptores || [];
+    const facturas = (db.coppel_facturas_lote || []).filter(f => f.order_id === orderId);
+
+    if (typeof window.XLSX === 'undefined') {
+      window.MartelaUI.toast('Librería SheetJS no disponible en este contexto', 'error');
+      return;
+    }
+
+    cedisList.forEach(cedi => {
+      const cediFacts = facturas.filter(f => f.cedis_receptor === cedi.id_cedi);
+      const aoa = [
+        ['DATOS PROVEEDOR', '', '', '', '', '', '', '', '', '', '', ''],
+        ['INFORMACIÓN DEL PROVEEDOR', '', '', '', '', '', 'INFORMACIÓN DEL PEDIDO', '', '', 'FACTURA', '', ''],
+        ['N° PROVEEDOR', 'RAZÓN SOCIAL', 'N° DE CEDIS RECEPTOR', 'DESCRIPTIVO CEDIS RECEPTOR', 'N° DE CEDIS DESTINO', 'DESCRIPCION CEDIS DESTINO', 'PEDIDO (S)', 'SKU', 'DESCRIPCION SKU', 'UNIDADES FACTURADAS', 'SERIE FACTURA', 'FOLIO FACTURA']
+      ];
+      cediFacts.forEach(f => {
+        aoa.push([
+          '23833',
+          'MARTELA',
+          cedi.codigo_cedi,
+          cedi.descriptivo_cedis || cedi.id_cedi.slice(0, 4),
+          f.codigo_bodega_coppel,
+          f.descriptivo_coppel || 'DEST',
+          f.numero_pedido_coppel || '789030',
+          f.clave_alterna_coppel,
+          f.descripcion_sku || 'PL SILUETAS CORAZONES',
+          f.unidades_facturadas || 10,
+          'C',
+          f.serie_c_folio
+        ]);
+      });
+      const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+      const wb = window.XLSX.utils.book_new();
+      window.XLSX.utils.book_append_sheet(wb, ws, 'BASE PARA PROVEEDOR');
+      const prettyName = cedi.id_cedi.charAt(0) + cedi.id_cedi.slice(1).toLowerCase();
+      window.XLSX.writeFile(wb, `FORMATO_DE_CITAS_${prettyName}.xlsx`);
+    });
+    window.MartelaUI.toast('📅 3 Formatos Oficiales de Citas (Izcalli, Iztapalapa, Ixtapaluca) generados', 'success');
+  }
+
+  function exportFacturasAEntregarExcel(orderId) {
+    const db = window.apiFacade._getDB();
+    const facturas = (db.coppel_facturas_lote || []).filter(f => f.order_id === orderId);
+    if (typeof window.XLSX === 'undefined') {
+      window.MartelaUI.toast('Librería SheetJS no disponible', 'error');
+      return;
+    }
+
+    const buildSheet = (list, title) => {
+      const aoa = [
+        ['FACTURAS ENTREGADAS A COPPEL', '', '', '', '', ''],
+        [title, '', '', '', '', ''],
+        ['FOLIO FISCAL', 'DESTINO', 'FECHA FACTURA', 'SERIE', 'PEDIDO', 'FOLIO INTERNO']
+      ];
+      list.forEach(f => {
+        aoa.push([f.uuid_fiscal, f.nombre_tienda, f.fecha_elaboracion, 'C', f.numero_pedido_coppel, f.folio_comprobante_cedi || '']);
+      });
+      return window.XLSX.utils.aoa_to_sheet(aoa);
+    };
+
+    const iztIxt = facturas.filter(f => f.cedis_receptor === 'IZTAPALAPA' || f.cedis_receptor === 'IXTAPALUCA');
+    const izcalli = facturas.filter(f => f.cedis_receptor === 'IZCALLI');
+    const wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, buildSheet(iztIxt, 'BODEGA IZTAPALAPA E IXTAPALUCA'), 'Izt e Ixt');
+    window.XLSX.utils.book_append_sheet(wb, buildSheet(izcalli, 'BODEGA IZCALLI'), 'Izcalli');
+    window.XLSX.writeFile(wb, `Facturas_a_entregar_${orderId}.xlsx`);
+    window.MartelaUI.toast('📄 Hoja de Folios (Izt e Ixt + Izcalli) exportada', 'success');
+  }
+
   return {
     render,
     switchClientTab,
@@ -2457,6 +2610,9 @@ window.MartelaCoppel = (function() {
     setCoppelCediFilter,
     setCoppelSemanaFilter,
     openDirtyExcelCleanerModal,
+    openTotalesASurtirModal,
+    exportFormatosCitasCoppel,
+    exportFacturasAEntregarExcel,
     saveCoppelFixFromForm,
     openAdendaXmlModal,
     downloadSerieCZipSimulation,

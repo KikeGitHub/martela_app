@@ -159,3 +159,38 @@ Para cumplir la metodología SDOP sin saltarse fases:
 1. **Ahorro operativo de +6 horas semanales**: Eliminación total del ordenamiento A-Z y copiado manual de filas repetidas en Excel.
 2. **Cero rechazos en portal y cero multas en andén**: Validación automática de la Adenda Coppel, IVA 0% en Oro y candado visual de estatus `SUBIDO_OK` antes de despachar el camión.
 3. **Blindaje de cobranza (cero facturas perdidas)**: La PWA obliga al chofer a capturar cada `folio_comprobante_cedi` entregado en ventanilla antes de poder cerrar la entrega del CEDI.
+
+---
+
+## 8. Auditoría Estratégica de los 7 Libros Reales de Excel (Carpeta `789030 Coppel`)
+
+Al inspeccionar directamente las hojas, columnas y fórmulas reales de los 7 archivos operativos de Martela, se clasifica cada libro según su rol en el sistema (**Entrada**, **Motor Interno con Fórmulas**, o **Salida Oficial**):
+
+### 8.1. Clasificación de los 7 Archivos
+
+| Archivo Real | Rol en el Sistema | Hoja(s) Clave | Acción en la Plataforma |
+| :--- | :--- | :--- | :--- |
+| `REPORTE-PEDIDOS-MUEBLES-23833 789030.xlsx` | **1. ENTRADA ÚNICA (Carga)** | `789030` | Se carga al sistema (Drag & Drop). Contiene 3 semanas/pedidos mezclados (`789745`, `789030`, `788436`) en 11 columnas exactas. |
+| `Cotización Coppel -2026.xlsx` | **2. MOTOR INTERNO (Fórmulas)** | `Hoja1` | **Se reemplaza con UI + cálculo automático**. Aplica `=D4*32.15`, `=G4*D6/1000`, `10K = *0.438` (5% merma) y `14K = *0.616` (5.6% merma). |
+| `H.T. Pedido 789030 - Martela 2026.xlsx` | **2. MOTOR INTERNO + SALIDA ALMACÉN** | `Izcalli `, `Ixtapaluca `, `Iztapalapa `, ` PEDIDO N° 789030`, `SURTIDO *`, `TOTALES A SURTIR` | **Se reemplaza la captura manual**. El sistema calcula `H=F+G`, `K=H*J`, `L=K/I`, `M=J/I`, `O=N*I` y genera las matrices `SURTIDO` y `TOTALES A SURTIR` para Almacén. |
+| `FORMATO DE CITAS Izcalli.xlsx` | **3. SALIDA OFICIAL (Portal Citas)** | `BASE PARA PROVEEDOR` | **El sistema lo genera en 1 clic** para `CEDIS 30014 (CTLZ)`, con `N° PROVEEDOR = 23833`, `MARTELA` y códigos de destino (`GPLC`, `MTRY`, `AZCP`, `TCMC`, `TOLC`). |
+| `FORMATO DE CITAS Iztapalapa.xlsx` | **3. SALIDA OFICIAL (Portal Citas)** | `BASE PARA PROVEEDOR` | **El sistema lo genera en 1 clic** para `CEDIS 30011 (IZTP)` y sus destinos (`CLCN`, `LEON`, `HLLO`, `LMCH`, `GDLJII`, etc.). |
+| `FORMATO DE CITAS Ixtapaluca.xlsx` | **3. SALIDA OFICIAL (Portal Citas)** | `BASE PARA PROVEEDOR` | **El sistema lo genera en 1 clic** para `CEDIS 30015 (IXTP)` y sus destinos (`VLLH`, `MRDA`, `VRCZ`, `CHUA`, etc.). |
+| `Facturas a entregar pedido 76.xlsx` | **3. SALIDA + PWA CHOFER** | `Izt e Ixt`, `Izcalli` | **Se digitaliza en `5.5` + PWA (`logistics.js`)** y se habilita exportación con las 6 columnas exactas (`FOLIO FISCAL`, `DESTINO`, `FECHA FACTURA`, `SERIE`, `PEDIDO`, `FOLIO INTERNO`). |
+
+### 8.2. Hallazgos Críticos de Fórmulas y Brechas Detectadas vs. Demo Actual
+
+1. **Factores de Merma Coppel en Cotización (`Cotización Coppel -2026.xlsx`)**:
+   - En la demo actual (`coppel.js` submódulo `5.2`), calculamos `Oro 10K` con `0.41667` y `Oro 14K` con `0.58333` (ley pura sin merma).
+   - El libro real aplica **`0.438`** para 10K (`10/24 × 1.05`) y **`0.616`** para 14K (`14/24 × 1.056`), además de la conversión `× 32.15 / 1000` (equivalente a `/ 31.1035`).
+   - *Acción estratégica*: Integrar los factores con merma Coppel (`0.438` y `0.616`) en el Cotizador `5.2` para que el precio por gramo coincida al centavo con el Excel de Elisa.
+2. **Control de Peso Promedio y Ajuste de Centavos (`H.T. Pedido 789030 - Martela 2026.xlsx`)**:
+   - La Hoja de Trabajo calcula `Precio por Pieza = (Total Precio/g × Total Gramos) / Piezas`, ajusta a `Peso Promedio = Total Gramos / Piezas`, y calcula `Importe a Facturar = Precio por Pieza × Piezas`.
+   - También vincula cada bodega con su **`Cliente N°` de Aspel-SAE** (ej. Laguna = `Cliente N° 8`, Monterrey = `9`, México = `11`, Izcalli = `16`, Tecámac = `18`, Tecámac II = `23`).
+   - *Acción estratégica*: Incorporar el número de `Cliente SAE` por bodega y la matriz `SURTIDO` + `TOTALES A SURTIR` para que Almacén no tenga que llenar la H.T. a mano.
+3. **Generación Automática de los 3 Archivos `FORMATO DE CITAS *.xlsx`**:
+   - La demo actual aún no exporta la plantilla `BASE PARA PROVEEDOR` (con filas 1–3 de cabecera institucional y los descriptivos de 4 letras `CTLZ`, `IZTP`, `IXTP`, `CLCN`, `GPLC`, etc.).
+   - *Acción estratégica*: Añadir el botón **`📅 Generar 3 Formatos de Citas (.xlsx)`** en `5.3` o `5.4` para descargar `FORMATO DE CITAS Izcalli.xlsx`, `Iztapalapa.xlsx` e `Ixtapaluca.xlsx` idénticos al portal de Coppel.
+4. **Exportación Espejo de `Facturas a entregar` (`Izt e Ixt` + `Izcalli`)**:
+   - Complementar `5.5 Folios CEDI Chofer` con exportación exacta a las 6 columnas (`FOLIO FISCAL`, `DESTINO`, `FECHA FACTURA`, `SERIE`, `PEDIDO`, `FOLIO INTERNO`) separadas en pestañas `Izt e Ixt` e `Izcalli`.
+
