@@ -316,6 +316,11 @@ window.MartelaCoppel = (function() {
             <button onclick="document.getElementById('coppelExcelFileInput').click()" class="btn btn-gold text-xs py-2 px-4 font-bold shadow-sm">
               <span>📎</span> Seleccionar Archivo (.xlsx)
             </button>
+            ${activeOrder.order_id ? `
+              <button onclick="MartelaCoppel.clearCoppelLoadedData()" class="btn btn-soft text-xs py-2 px-3 text-rose-600 dark:text-rose-400 border-rose-300 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-semibold" title="Limpiar pedidos cargados anteriormente y dejar pantalla en blanco">
+                <span>🗑️</span> Limpiar Datos
+              </button>
+            ` : ''}
           </div>
         </div>
 
@@ -330,6 +335,15 @@ window.MartelaCoppel = (function() {
         </div>
       </div>
 
+      ${!activeOrder.order_id ? `
+        <div class="panel p-10 text-center border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30">
+          <div class="text-3xl mb-2">📂</div>
+          <div class="text-sm font-bold text-slate-800 dark:text-slate-200">Pantalla limpia — Sin pedido Coppel cargado</div>
+          <p class="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+            Presiona <b>"📎 Seleccionar Archivo (.xlsx)"</b> arriba para cargar tu archivo <code>REPORTE-PEDIDOS-MUEBLES</code> y generar el despiece hacia los 3 CEDIS.
+          </p>
+        </div>
+      ` : `
       <!-- Tarjetas KPI Coppel -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         <div class="panel p-4 bg-slate-50/70 dark:bg-slate-900/60">
@@ -615,7 +629,7 @@ window.MartelaCoppel = (function() {
           </table>
         </div>
         ${(() => {
-          const copPag = window.MartelaUI.paginate(activeOrder.sucursales, coppelPage, coppelPageSize);
+          const copPag = window.MartelaUI.paginate(filteredSucursales, coppelPage, coppelPageSize);
           return window.MartelaUI.renderPaginationControls({
             totalItems: copPag.totalItems,
             currentPage: copPag.currentPage,
@@ -629,6 +643,7 @@ window.MartelaCoppel = (function() {
           });
         })()}
       </div>
+      `}
     `;
   }
 
@@ -2990,12 +3005,40 @@ window.MartelaCoppel = (function() {
     window.MartelaUI.toast(`📑 Hoja de Trabajo H.T. (${pedidoNum}) con 7 pestañas exportada`, 'success');
   }
 
+  async function clearCoppelLoadedData() {
+    const confirmed = await window.MartelaUI.confirmModal(
+      '¿Limpiar Datos de Coppel?',
+      'Se eliminarán los pedidos cargados anteriormente, las facturas Serie C temporales y el despiece actual para dejar la pantalla limpia lista para un nuevo archivo Excel.',
+      'Sí, Limpiar Pantalla',
+      true
+    );
+    if (!confirmed) return;
+
+    const db = window.apiFacade._getDB();
+    (db.inventory_pieces || []).forEach(p => {
+      if (p.estatus === 'ASIGNADA') {
+        p.estatus = 'DISPONIBLE';
+      }
+    });
+    db.coppel_orders = [];
+    db.coppel_facturas_lote = [];
+    db.coppel_dirty_excel_raw = [];
+    coppelCediFilter = '';
+    coppelSelectedSemana = '';
+    coppelPage = 1;
+    expandedBranches.clear();
+    window.apiFacade._saveDB(db);
+    window.MartelaUI.toast('Datos anteriores limpiados. Pantalla lista para nueva carga.', 'info');
+    render(document.getElementById('contentContainer'));
+  }
+
   return {
     render,
     switchClientTab,
     switchCoppelSubTab,
     setCoppelCediFilter,
     setCoppelSemanaFilter,
+    clearCoppelLoadedData,
     openDirtyExcelCleanerModal,
     applyCoppelOrderFromExcel,
     exportHojaTrabajoExcel,
