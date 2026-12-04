@@ -1957,24 +1957,27 @@ window.MartelaCoppel = (function() {
   }
 
   async function confirmAndDeduct(orderId) {
-    window.MartelaUI.confirmModal({
-      title: 'Confirmar Despacho y Descontar Inventario',
-      message: '¿Autorizar la salida de las 438 piezas físicas asignadas a Coppel? El sistema descontará el stock de la Bóveda General, cambiará el estatus de las piezas a EN_RUTA y sellará la orden para traslado logístico.',
-      confirmText: 'Autorizar y Descontar Stock',
-      confirmClass: 'btn bg-rose-600 hover:bg-rose-700 text-white font-bold',
-      onConfirm: async () => {
-        try {
-          window.MartelaUI.showLoading('Descontando inventario en bóveda y sellando orden...');
-          const res = await window.apiFacade.confirmAndDeductCoppelInventory(orderId);
-          window.MartelaUI.hideLoading();
-          window.MartelaUI.toast(`¡Despacho autorizado! ${res.descontadas} piezas descontadas de Bóveda General.`, 'success');
-          render(document.getElementById('contentContainer'));
-        } catch (err) {
-          window.MartelaUI.hideLoading();
-          window.MartelaUI.toast(err.message, 'error');
-        }
-      }
-    });
+    const db = window.apiFacade._getDB();
+    const order = (db.coppel_orders || []).find(o => o.order_id === orderId);
+    const totalPzs = order?.total_piezas || 438;
+    const confirmed = await window.MartelaUI.confirmModal(
+      'Confirmar Despacho y Descontar Inventario',
+      `¿Autorizar la salida de las ${totalPzs} piezas físicas asignadas al pedido ${orderId}? El sistema descontará el stock de la Bóveda General, cambiará el estatus de las piezas a EN_RUTA y sellará la orden para traslado logístico.`,
+      'Sí, Autorizar y Descontar Stock',
+      true
+    );
+    if (!confirmed) return;
+
+    try {
+      window.MartelaUI.showLoading('Descontando inventario en bóveda y sellando orden...');
+      const res = await window.apiFacade.confirmAndDeductCoppelInventory(orderId);
+      window.MartelaUI.hideLoading();
+      window.MartelaUI.toast(`¡Despacho autorizado! ${res.descontadas} piezas descontadas de Bóveda General.`, 'success');
+      render(document.getElementById('contentContainer'));
+    } catch (err) {
+      window.MartelaUI.hideLoading();
+      window.MartelaUI.toast(err.message, 'error');
+    }
   }
 
   async function exportLayoutExcel16Cols(orderId, tiendaId = '') {
