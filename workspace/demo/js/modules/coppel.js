@@ -2703,10 +2703,14 @@ window.MartelaCoppel = (function() {
     render(document.getElementById('contentContainer'));
   }
 
-  function openTotalesASurtirModal() {
+  function getTotalesASurtirData() {
     const db = window.apiFacade._getDB();
-    const raw = db.coppel_dirty_excel_raw || [];
-    const { esc } = window.MartelaUI;
+    const activeOrder = (db.coppel_orders || [])[0] || {};
+    const pedidoActivo = activeOrder.numero_pedido_coppel || '';
+    const allRaw = db.coppel_dirty_excel_raw || [];
+    const raw = pedidoActivo && allRaw.some(r => String(r.pedido) === String(pedidoActivo))
+      ? allRaw.filter(r => String(r.pedido) === String(pedidoActivo))
+      : allRaw;
 
     const skuTotals = {};
     raw.forEach(r => {
@@ -2719,11 +2723,21 @@ window.MartelaCoppel = (function() {
       if (r.cedis_receptor === 'IZTAPALAPA') skuTotals[k].iztapalapa += r.piezas;
     });
 
-    const rows = Object.values(skuTotals);
+    return {
+      activeOrder,
+      pedidoActivo: pedidoActivo || 'CONSOLIDADO',
+      rows: Object.values(skuTotals)
+    };
+  }
+
+  function openTotalesASurtirModal() {
+    const { activeOrder, pedidoActivo, rows } = getTotalesASurtirData();
+    const { esc } = window.MartelaUI;
+
     const modalHtml = `
       <div class="space-y-4 text-xs">
         <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-500/30">
-          <div class="font-bold text-emerald-800 dark:text-emerald-300">Hoja de Trabajo · Pestaña TOTALES A SURTIR (Para Almacén)</div>
+          <div class="font-bold text-emerald-800 dark:text-emerald-300">Hoja de Trabajo · Pestaña TOTALES A SURTIR (Pedido ${esc(pedidoActivo)})</div>
           <div class="text-[11px] text-slate-600 dark:text-slate-300">Consolida automáticamente las piezas por Código Coppel entre Izcalli (30014), Ixtapaluca (30015) e Iztapalapa (30011).</div>
         </div>
         <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
@@ -2756,12 +2770,72 @@ window.MartelaCoppel = (function() {
           </table>
         </div>
         <div class="flex justify-end gap-2">
-          <button onclick="window.print()" class="btn btn-soft text-xs">🖨️ Imprimir Hoja Almacén</button>
+          <button onclick="MartelaCoppel.printTotalesASurtirFormat()" class="btn btn-soft text-xs">🖨️ Imprimir Formato MARTELA</button>
           <button onclick="MartelaUI.closeModal()" class="btn btn-gold text-xs">Cerrar</button>
         </div>
       </div>
     `;
     window.MartelaUI.openModal('Matriz TOTALES A SURTIR — Hoja de Trabajo Coppel', modalHtml, 'max-w-3xl');
+  }
+
+  function printTotalesASurtirFormat() {
+    const { activeOrder, pedidoActivo, rows } = getTotalesASurtirData();
+    const { esc } = window.MartelaUI;
+
+    const sumIzc = rows.reduce((s, r) => s + r.izcalli, 0);
+    const sumIxt = rows.reduce((s, r) => s + r.ixtapaluca, 0);
+    const sumIzt = rows.reduce((s, r) => s + r.iztapalapa, 0);
+    const sumTot = sumIzc + sumIxt + sumIzt;
+
+    const bodyHtml = `
+      <table>
+        <thead>
+          <tr>
+            <th>Código Coppel</th>
+            <th>Artículo / Modelo</th>
+            <th class="text-center">IZCALLI (30014)</th>
+            <th class="text-center">IXTAPALUCA (30015)</th>
+            <th class="text-center">IZTAPALAPA (30011)</th>
+            <th class="text-center">TOTAL PIEZAS</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => {
+            const tot = r.izcalli + r.ixtapaluca + r.iztapalapa;
+            return `
+              <tr>
+                <td class="font-mono font-bold">${esc(r.codigo)}</td>
+                <td><b>${esc(r.articulo)}</b> · <span style="color:#475569">${esc(r.modelo)}</span></td>
+                <td class="text-center font-mono">${r.izcalli}</td>
+                <td class="text-center font-mono">${r.ixtapaluca}</td>
+                <td class="text-center font-mono">${r.iztapalapa}</td>
+                <td class="text-center font-mono font-bold">${tot}</td>
+              </tr>
+            `;
+          }).join('')}
+          <tr style="background:#fef3c7; font-weight:800;">
+            <td colspan="2" class="text-right">TOTALES GENERALES A SURTIR EN BÓVEDA:</td>
+            <td class="text-center font-mono">${sumIzc}</td>
+            <td class="text-center font-mono">${sumIxt}</td>
+            <td class="text-center font-mono">${sumIzt}</td>
+            <td class="text-center font-mono">${sumTot} pzs</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+
+    window.MartelaUI.printMartelaDocument({
+      title: 'Orden de Surtido — Totales por CEDI',
+      subtitle: 'Hoja de Trabajo Coppel B2B · Almacén y Bóveda Central',
+      folio: `PEDIDO ${pedidoActivo}`,
+      meta: [
+        { label: 'Cliente B2B', value: 'COPPEL S.A. DE C.V. (Prov. 23833)' },
+        { label: 'Fecha Pedido / Entrega', value: `${activeOrder.fecha_descarga || '—'} → ${activeOrder.fecha_entrega || '—'}` },
+        { label: 'Tiendas / Piezas', value: `${(activeOrder.sucursales || []).length} tiendas · ${sumTot} piezas` }
+      ],
+      bodyHtml,
+      signatures: ['Preparó Almacén / Bóveda', 'Verificó Calidad', 'Autorizó Gerencia']
+    });
   }
 
   function exportFormatosCitasCoppel(orderId) {
@@ -2920,6 +2994,7 @@ window.MartelaCoppel = (function() {
     applyCoppelOrderFromExcel,
     exportHojaTrabajoExcel,
     openTotalesASurtirModal,
+    printTotalesASurtirFormat,
     exportFormatosCitasCoppel,
     exportFacturasAEntregarExcel,
     saveCoppelFixFromForm,

@@ -528,6 +528,117 @@ window.MartelaUI = (function() {
     </svg>`;
   }
 
+  /**
+   * Imprime un formato oficial de MARTELA con logotipo, cabecera corporativa,
+   * tabla limpia y bloques de firma usando un iframe aislado (sin menú ni fondo web).
+   */
+  function printMartelaDocument({
+    title = 'Formato Operativo',
+    subtitle = 'Documento Oficial de Control Interno',
+    folio = '',
+    meta = [],
+    bodyHtml = '',
+    signatures = ['Elaboró / Almacén', 'Revisó / Calidad', 'Autorizó / Gerencia']
+  }) {
+    const existing = document.getElementById('martelaPrintIframe');
+    if (existing) existing.remove();
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'martelaPrintIframe';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const logoUrl = new URL('assets/brand/martela-symbol-gold.svg', window.location.href).href;
+    const nowStr = new Date().toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
+
+    const docHtml = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>MARTELA — ${esc(title)}</title>
+  <style>
+    @page { size: letter portrait; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; background: #ffffff; margin: 0; padding: 0; font-size: 11px; line-height: 1.4; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #b45309; padding-bottom: 10px; margin-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 46px; height: 46px; object-fit: contain; }
+    .brand-name { font-size: 20px; font-weight: 900; letter-spacing: 0.16em; color: #0f172a; margin: 0; }
+    .brand-name span { color: #d97706; }
+    .brand-sub { font-size: 9px; text-transform: uppercase; letter-spacing: 0.14em; color: #64748b; font-weight: 700; margin-top: 2px; }
+    .doc-box { text-align: right; }
+    .doc-title { font-size: 13px; font-weight: 800; text-transform: uppercase; color: #0f172a; margin: 0; }
+    .doc-sub { font-size: 10px; color: #475569; margin: 2px 0 0; }
+    .doc-folio { display: inline-block; margin-top: 4px; padding: 2px 8px; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; font-family: monospace; font-weight: 800; border-radius: 4px; font-size: 10px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
+    .meta-item label { display: block; font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    .meta-item span { font-weight: 700; color: #0f172a; font-family: monospace; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 10.5px; }
+    th { background: #1e293b; color: #ffffff; text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.05em; padding: 7px 8px; text-align: left; border: 1px solid #1e293b; }
+    td { padding: 6px 8px; border: 1px solid #cbd5e1; vertical-align: middle; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    tr { page-break-inside: avoid; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .font-mono { font-family: monospace; }
+    .font-bold { font-weight: 700; }
+    .signatures { display: grid; grid-template-columns: repeat(${Math.max(1, signatures.length)}, 1fr); gap: 24px; margin-top: 34px; page-break-inside: avoid; }
+    .sig-box { text-align: center; }
+    .sig-line { border-top: 1px solid #334155; padding-top: 5px; font-size: 10px; font-weight: 700; color: #334155; }
+    .footer { margin-top: 18px; border-top: 1px solid #e2e8f0; padding-top: 6px; display: flex; justify-content: space-between; font-size: 9px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <img src="${logoUrl}" alt="MARTELA" />
+      <div>
+        <div class="brand-name">MARTELA<span>.</span></div>
+        <div class="brand-sub">Joyería Fina · Operaciones &amp; Logística B2B</div>
+      </div>
+    </div>
+    <div class="doc-box">
+      <div class="doc-title">${esc(title)}</div>
+      <div class="doc-sub">${esc(subtitle)}</div>
+      ${folio ? `<div class="doc-folio">${esc(folio)}</div>` : ''}
+    </div>
+  </div>
+
+  ${meta.length ? `
+    <div class="meta-grid">
+      ${meta.map(m => `<div class="meta-item"><label>${esc(m.label)}</label><span>${esc(m.value)}</span></div>`).join('')}
+    </div>
+  ` : ''}
+
+  ${bodyHtml}
+
+  <div class="signatures">
+    ${signatures.map(s => `<div class="sig-box"><div class="sig-line">${esc(s)}</div></div>`).join('')}
+  </div>
+
+  <div class="footer">
+    <span>MARTELA, S.A. de C.V. · Proveedor Oficial N° 23833</span>
+    <span>Impreso: ${esc(nowStr)}</span>
+  </div>
+</body>
+</html>`;
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(docHtml);
+    doc.close();
+
+    setTimeout(() => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    }, 250);
+  }
+
   return {
     money,
     grams,
@@ -551,6 +662,7 @@ window.MartelaUI = (function() {
     downloadBlob,
     exportToExcel,
     numeroALetras,
-    generateQRCodeSVG
+    generateQRCodeSVG,
+    printMartelaDocument
   };
 })();
