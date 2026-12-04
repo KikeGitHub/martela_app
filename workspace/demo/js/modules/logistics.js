@@ -6,8 +6,26 @@
 window.MartelaLogistics = (function() {
   let isMobileFrameActive = false;
   let isOfflineSimulated = false;
+  let logisticsTab = 'delivery'; // 'delivery' | 'planner'
+  let selectedOriginKey = 'BOVEDA_CDMX';
   let pldPage = 1;
   let pldPageSize = 20;
+
+  const ORIGIN_HUBS = {
+    BOVEDA_CDMX: { label: 'Bóveda Central Martela (CDMX Centro)', lat: 19.4326, lng: -99.1332 },
+    CEDI_IZCALLI: { label: 'CEDI Izcalli (30014 · Norte)', lat: 19.6442, lng: -99.2145 },
+    CEDI_IZTAPALAPA: { label: 'CEDI Iztapalapa (30011 · Oriente)', lat: 19.3553, lng: -99.0622 },
+    CEDI_IXTAPALUCA: { label: 'CEDI Ixtapaluca (30015 · México-Puebla)', lat: 19.3186, lng: -98.8822 }
+  };
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const toRad = d => (d * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
 
   async function render(container) {
     const routes = await window.apiFacade.getRoutes();
@@ -19,10 +37,38 @@ window.MartelaLogistics = (function() {
 
     const completadas = route.paradas.filter(p => p.estatus === 'ENTREGADA').length;
     const totalParadas = route.paradas.length;
+    const currentUser = window.MartelaAuth ? window.MartelaAuth.getCurrentUser() : { key: 'admin' };
+    const canConfigureRoute = currentUser.key !== 'chofer';
+    if (!canConfigureRoute && logisticsTab === 'planner') logisticsTab = 'delivery';
+
+    const tabSwitcherHtml = canConfigureRoute ? `
+      <div class="mb-5 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 inline-flex flex-wrap gap-1.5">
+        <button id="logTabDelivery" onclick="MartelaLogistics.switchLogisticsTab('delivery')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${logisticsTab === 'delivery' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
+          <span>🚚</span> Vista Repartidor (Entrega PLD)
+        </button>
+        <button id="logTabPlanner" onclick="MartelaLogistics.switchLogisticsTab('planner')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${logisticsTab === 'planner' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
+          <span>🗺️</span> Planificador Inteligente (Configuración Admin)
+        </button>
+      </div>
+    ` : '';
+
+    if (logisticsTab === 'planner' && canConfigureRoute) {
+      container.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-4">
+          <div>
+            <div class="text-[11px] uppercase tracking-widest text-slate-500 font-bold mb-1">CONFIGURACIÓN DE RUTA</div>
+            <h1 class="text-2xl font-black text-slate-900 dark:text-white">Planificador Inteligente por Localidades</h1>
+          </div>
+        </div>
+        ${tabSwitcherHtml}
+        ${renderRoutePlannerView(route)}
+      `;
+      return;
+    }
 
     container.innerHTML = `
       <!-- Encabezado Módulo 6 -->
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-4">
         <div>
           <div class="text-[11px] uppercase tracking-widest text-slate-500 font-bold mb-1">MÓDULO DE CUSTODIA Y ENTREGA</div>
           <h1 class="text-2xl font-black text-slate-900 dark:text-white">Custodia Móvil y Entrega PLD</h1>
@@ -55,6 +101,7 @@ window.MartelaLogistics = (function() {
           </button>
         </div>
       </div>
+      ${tabSwitcherHtml}
 
       <!-- Contenedor Principal (Conmutable a Smartphone 390px) -->
       <div class="${isMobileFrameActive ? 'max-w-[410px] mx-auto p-4 bg-slate-950 rounded-[42px] shadow-2xl border-4 border-slate-700 my-4' : ''}">
@@ -577,8 +624,173 @@ window.MartelaLogistics = (function() {
     render(document.getElementById('contentContainer'));
   }
 
+  function renderRoutePlannerView(route) {
+    const { esc, badge } = window.MartelaUI;
+    const origin = ORIGIN_HUBS[selectedOriginKey] || ORIGIN_HUBS.BOVEDA_CDMX;
+
+    // Calcular distancias tramo por tramo desde el origen actual
+    let prevLat = origin.lat;
+    let prevLng = origin.lng;
+    let totalKm = 0;
+    const legs = route.paradas.map((p, idx) => {
+      const lat = Number(p.latitud || 19.4326);
+      const lng = Number(p.longitud || -99.1332);
+      const km = haversineKm(prevLat, prevLng, lat, lng);
+      totalKm += km;
+      prevLat = lat;
+      prevLng = lng;
+      return { parada: p, idx, km, estMin: Math.max(8, Math.round(km * 2.4)) };
+    });
+    const totalMin = legs.reduce((s, l) => s + l.estMin, 0);
+
+    return `
+      <div class="panel p-5 mb-5 border-l-4 border-amber-500">
+        <div class="flex flex-col lg:flex-row justify-between lg:items-center gap-4">
+          <div class="space-y-1">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              Trazado Geográfico Inteligente (Algoritmo Vecino Más Cercano GPS)
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Calcula automáticamente el recorrido más corto entre localidades y permite al administrador ajustar manualmente con Drag &amp; Drop o botones.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="MartelaLogistics.setRouteOrigin(this.value)" class="text-xs font-semibold">
+              ${Object.entries(ORIGIN_HUBS).map(([k, v]) => `
+                <option value="${k}" ${selectedOriginKey === k ? 'selected' : ''}>📍 Salida: ${esc(v.label)}</option>
+              `).join('')}
+            </select>
+            <button onclick="MartelaLogistics.traceSmartRouteByLocality()" class="btn btn-gold text-xs font-bold shadow-sm">
+              <span>🧠</span> Trazar Ruta Inteligente (GPS)
+            </button>
+            <button onclick="MartelaLogistics.optimizeByOpeningHours()" class="btn btn-soft text-xs font-semibold">
+              <span>🕒</span> Por Horario
+            </button>
+            <button onclick="MartelaLogistics.switchLogisticsTab('delivery')" class="btn btn-soft text-xs font-bold text-emerald-700 dark:text-emerald-400 border-emerald-500/40">
+              <span>✓</span> Aplicar y Ver Repartidor
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumen Visual de Ruta Propuesta -->
+        <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">
+              Itinerario Propuesto (${route.paradas.length} paradas)
+            </span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+              📏 Distancia Total: ${totalKm.toFixed(1)} km · ⏱ ~${totalMin} min en tránsito
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold">🏛️ Origen</span>
+            ${legs.map(l => `
+              <span class="text-slate-400 font-bold">──(${l.km.toFixed(1)} km)──▶</span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-400/50 text-slate-900 dark:text-white font-bold">
+                #${l.idx + 1} ${esc(l.parada.sucursal.split(' ')[1] || l.parada.sucursal)}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista Editable por el Administrador -->
+      <div class="space-y-3">
+        ${legs.map(({ parada, idx, km, estMin }) => `
+          <div
+            ${parada.estatus !== 'ENTREGADA' ? `draggable="true" ondragstart="MartelaLogistics.onStopDragStart(event, ${idx})" ondragover="MartelaLogistics.onStopDragOver(event)" ondragenter="this.classList.add('ring-2','ring-amber-500')" ondragleave="this.classList.remove('ring-2','ring-amber-500')" ondrop="MartelaLogistics.onStopDrop(event, ${idx})"` : ''}
+            class="panel p-4 transition-all ${parada.estatus === 'ENTREGADA' ? 'border-emerald-500/40 bg-emerald-50/10' : 'border-slate-200 dark:border-slate-800 hover:border-amber-400 cursor-grab active:cursor-grabbing'}"
+          >
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div class="flex items-center gap-3">
+                ${parada.estatus !== 'ENTREGADA' ? `<span class="text-slate-400 hover:text-amber-500 font-black text-base select-none px-1" title="Arrastra para mover">⋮⋮</span>` : ''}
+                <div class="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40">
+                  ${idx + 1}
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="font-bold text-sm text-slate-900 dark:text-white">${esc(parada.sucursal)}</h4>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300">
+                      📍 +${km.toFixed(1)} km (~${estMin} min)
+                    </span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300">
+                      🕒 Abre: ${esc(parada.horario_apertura || (idx === 0 ? '08:00 AM' : idx === 1 ? '09:00 AM' : idx === 2 ? '09:30 AM' : '11:00 AM'))}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-0.5">${esc(parada.direccion)} · GPS (${Number(parada.latitud).toFixed(4)}, ${Number(parada.longitud).toFixed(4)})</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                ${parada.estatus !== 'ENTREGADA' ? `
+                  <button type="button" onclick="MartelaLogistics.moveStopUp(${idx})" ${idx === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-xs font-bold border transition shadow-sm ${idx === 0 ? 'opacity-30 cursor-not-allowed bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 hover:bg-amber-600 hover:text-white cursor-pointer'}">
+                    ▲ Subir
+                  </button>
+                  <button type="button" onclick="MartelaLogistics.moveStopDown(${idx})" ${idx === route.paradas.length - 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-xs font-bold border transition shadow-sm ${idx === route.paradas.length - 1 ? 'opacity-30 cursor-not-allowed bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 hover:bg-amber-600 hover:text-white cursor-pointer'}">
+                    ▼ Bajar
+                  </button>
+                ` : badge(parada.estatus)}
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function switchLogisticsTab(tab) {
+    logisticsTab = tab;
+    render(document.getElementById('contentContainer'));
+  }
+
+  function setRouteOrigin(originKey) {
+    selectedOriginKey = originKey;
+    render(document.getElementById('contentContainer'));
+  }
+
+  function traceSmartRouteByLocality() {
+    const db = window.apiFacade._getDB();
+    const route = db.routes[0];
+    if (!route || !route.paradas) return;
+
+    const origin = ORIGIN_HUBS[selectedOriginKey] || ORIGIN_HUBS.BOVEDA_CDMX;
+    const delivered = route.paradas.filter(p => p.estatus === 'ENTREGADA');
+    const pending = [...route.paradas.filter(p => p.estatus !== 'ENTREGADA')];
+
+    const ordered = [];
+    let curLat = delivered.length ? Number(delivered[delivered.length - 1].latitud || origin.lat) : origin.lat;
+    let curLng = delivered.length ? Number(delivered[delivered.length - 1].longitud || origin.lng) : origin.lng;
+    let totalKm = 0;
+
+    while (pending.length > 0) {
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      pending.forEach((p, i) => {
+        const d = haversineKm(curLat, curLng, Number(p.latitud || origin.lat), Number(p.longitud || origin.lng));
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      });
+      const [nextStop] = pending.splice(bestIdx, 1);
+      ordered.push(nextStop);
+      totalKm += bestDist;
+      curLat = Number(nextStop.latitud || curLat);
+      curLng = Number(nextStop.longitud || curLng);
+    }
+
+    route.paradas = [...delivered, ...ordered];
+    window.apiFacade._saveDB(db);
+    window.MartelaUI.toast(`🧠 Ruta inteligente trazada desde ${origin.label}: ${totalKm.toFixed(1)} km totales`, 'success');
+    render(document.getElementById('contentContainer'));
+  }
+
   return {
     render,
+    switchLogisticsTab,
+    setRouteOrigin,
+    traceSmartRouteByLocality,
     togglePhoneFrame,
     toggleOfflineMode,
     syncOffline,
