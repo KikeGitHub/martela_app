@@ -270,19 +270,19 @@ window.MartelaCoppel = (function() {
           <p class="text-xs text-slate-400">Consolidación A–Z hacia Izcalli (30014), Iztapalapa (30011) e Ixtapaluca (30015).</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="MartelaCoppel.openDirtyExcelCleanerModal()" class="btn btn-soft text-xs font-semibold" title="Consolidar archivo multi-semana A-Z">
+          <button onclick="MartelaCoppel.openDirtyExcelCleanerModal()" ${dirtyRows.length === 0 ? 'disabled' : ''} class="btn btn-soft text-xs font-semibold ${dirtyRows.length === 0 ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}" title="${dirtyRows.length === 0 ? 'Carga un archivo Excel primero' : 'Consolidar archivo multi-semana A-Z'}">
             <span>🧹</span> Consolidar Excel (${dirtyRows.length})
           </button>
-          <button onclick="MartelaCoppel.openTotalesASurtirModal()" class="btn btn-soft text-xs font-semibold" title="Ver resumen TOTALES A SURTIR para Almacén">
+          <button onclick="MartelaCoppel.openTotalesASurtirModal()" ${!activeOrder.order_id ? 'disabled' : ''} class="btn btn-soft text-xs font-semibold ${!activeOrder.order_id ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}" title="${!activeOrder.order_id ? 'Carga un pedido primero' : 'Ver resumen TOTALES A SURTIR para Almacén'}">
             <span>📦</span> Totales a Surtir
           </button>
-          <button onclick="MartelaCoppel.exportHojaTrabajoExcel('${activeOrder.order_id}')" class="btn btn-soft text-xs font-semibold" title="Descargar Hoja de Trabajo H.T. (.xlsx)">
+          <button onclick="MartelaCoppel.exportHojaTrabajoExcel('${activeOrder.order_id || ''}')" ${!activeOrder.order_id ? 'disabled' : ''} class="btn btn-soft text-xs font-semibold ${!activeOrder.order_id ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}" title="${!activeOrder.order_id ? 'Carga un pedido primero' : 'Descargar Hoja de Trabajo H.T. (.xlsx)'}">
             <span>📑</span> H.T. Completa (.xlsx)
           </button>
-          <button onclick="MartelaCoppel.openInitialFileWithPhotosModal('${activeOrder.order_id}')" class="btn btn-soft text-xs font-semibold">
+          <button onclick="MartelaCoppel.openInitialFileWithPhotosModal('${activeOrder.order_id || ''}')" ${!activeOrder.order_id ? 'disabled' : ''} class="btn btn-soft text-xs font-semibold ${!activeOrder.order_id ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">
             <span>📸</span> Fotos SKU
           </button>
-          <button onclick="MartelaCoppel.exportLayoutExcel16Cols('${activeOrder.order_id}')" class="btn btn-soft text-xs font-semibold">
+          <button onclick="MartelaCoppel.exportLayoutExcel16Cols('${activeOrder.order_id || ''}')" ${!activeOrder.order_id ? 'disabled' : ''} class="btn btn-soft text-xs font-semibold ${!activeOrder.order_id ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">
             <span>📊</span> Layout 16 Cols (.xlsx)
           </button>
         </div>
