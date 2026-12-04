@@ -90,10 +90,16 @@ window.MartelaLogistics = (function() {
         <!-- Lista de Paradas de la Ruta -->
         <div class="space-y-3 mb-6">
           ${route.paradas.map((parada, idx) => `
-            <div class="panel p-4 ${parada.estatus === 'ENTREGADA' ? 'border-emerald-500/40 bg-emerald-50/10' : 'border-slate-200 dark:border-slate-800'}">
+            <div
+              ${parada.estatus !== 'ENTREGADA' ? `draggable="true" ondragstart="MartelaLogistics.onStopDragStart(event, ${idx})" ondragover="MartelaLogistics.onStopDragOver(event)" ondragenter="this.classList.add('ring-2','ring-amber-500')" ondragleave="this.classList.remove('ring-2','ring-amber-500')" ondrop="MartelaLogistics.onStopDrop(event, ${idx})"` : ''}
+              class="panel p-4 transition-all ${parada.estatus === 'ENTREGADA' ? 'border-emerald-500/40 bg-emerald-50/10' : 'border-slate-200 dark:border-slate-800 hover:border-amber-400/70 cursor-grab active:cursor-grabbing'}"
+            >
               <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-3">
                 <div class="flex items-center gap-3">
-                  <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${parada.estatus === 'ENTREGADA' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}">
+                  ${parada.estatus !== 'ENTREGADA' ? `
+                    <span class="text-slate-400 hover:text-amber-500 font-black text-base select-none px-1" title="Arrastra esta tarjeta para subir o bajar el orden">⋮⋮</span>
+                  ` : ''}
+                  <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${parada.estatus === 'ENTREGADA' ? 'bg-emerald-600 text-white' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40'}">
                     ${idx + 1}
                   </div>
                   <div>
@@ -106,14 +112,14 @@ window.MartelaLogistics = (function() {
                     <p class="text-xs text-slate-400">${esc(parada.direccion)}</p>
                   </div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                   ${parada.estatus !== 'ENTREGADA' ? `
-                    <div class="inline-flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 border border-slate-300 dark:border-slate-700 mr-1">
+                    <div class="inline-flex items-center gap-1.5 mr-1">
                       <button
                         type="button"
                         onclick="MartelaLogistics.moveStopUp(${idx})"
-                        ${idx === 0 ? 'disabled class="opacity-25 cursor-not-allowed"' : 'class="hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"'}
-                        class="px-2 py-0.5 text-xs font-bold text-slate-700 dark:text-slate-300 rounded"
+                        ${idx === 0 ? 'disabled' : ''}
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold border transition shadow-sm ${idx === 0 ? 'opacity-30 cursor-not-allowed bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 hover:bg-amber-600 hover:text-white cursor-pointer'}"
                         title="Mover parada antes en la ruta"
                       >
                         ▲ Subir
@@ -121,8 +127,8 @@ window.MartelaLogistics = (function() {
                       <button
                         type="button"
                         onclick="MartelaLogistics.moveStopDown(${idx})"
-                        ${idx === route.paradas.length - 1 ? 'disabled class="opacity-25 cursor-not-allowed"' : 'class="hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"'}
-                        class="px-2 py-0.5 text-xs font-bold text-slate-700 dark:text-slate-300 rounded"
+                        ${idx === route.paradas.length - 1 ? 'disabled' : ''}
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold border transition shadow-sm ${idx === route.paradas.length - 1 ? 'opacity-30 cursor-not-allowed bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 hover:bg-amber-600 hover:text-white cursor-pointer'}"
                         title="Mover parada después en la ruta"
                       >
                         ▼ Bajar
@@ -538,6 +544,39 @@ window.MartelaLogistics = (function() {
     render(document.getElementById('contentContainer'));
   }
 
+  let draggedStopIdx = null;
+
+  function onStopDragStart(e, idx) {
+    draggedStopIdx = idx;
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(idx));
+    }
+  }
+
+  function onStopDragOver(e) {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  }
+
+  function onStopDrop(e, targetIdx) {
+    e.preventDefault();
+    if (e.currentTarget) e.currentTarget.classList.remove('ring-2', 'ring-amber-500');
+    const fromIdx = draggedStopIdx !== null ? draggedStopIdx : parseInt(e.dataTransfer?.getData('text/plain') || '-1', 10);
+    draggedStopIdx = null;
+    if (isNaN(fromIdx) || fromIdx < 0 || fromIdx === targetIdx) return;
+
+    const db = window.apiFacade._getDB();
+    const route = db.routes[0];
+    if (!route || !route.paradas) return;
+
+    const [moved] = route.paradas.splice(fromIdx, 1);
+    route.paradas.splice(targetIdx, 0, moved);
+    window.apiFacade._saveDB(db);
+    window.MartelaUI.toast(`Parada "${moved.sucursal}" reordenada al turno #${targetIdx + 1}`, 'info');
+    render(document.getElementById('contentContainer'));
+  }
+
   return {
     render,
     togglePhoneFrame,
@@ -551,6 +590,9 @@ window.MartelaLogistics = (function() {
     openPldDossierModal,
     moveStopUp,
     moveStopDown,
-    optimizeByOpeningHours
+    optimizeByOpeningHours,
+    onStopDragStart,
+    onStopDragOver,
+    onStopDrop
   };
 })();
