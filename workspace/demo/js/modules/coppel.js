@@ -225,19 +225,19 @@ window.MartelaCoppel = (function() {
     const commandBarHtml = `
       <div class="mb-5 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5">
         <button id="coppelSubBtn-carga" onclick="MartelaCoppel.switchCoppelSubTab('carga')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'carga' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
-          <span>📦</span> 5.1 Carga &amp; 3 CEDIS
+          <span>📦</span> Carga y 3 CEDIS
         </button>
         <button id="coppelSubBtn-cotizador" onclick="MartelaCoppel.switchCoppelSubTab('cotizador')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'cotizador' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
-          <span>📈</span> 5.2 Cotizador Fix (3 Fuentes)
+          <span>📈</span> Cotizador Fix
         </button>
         <button id="coppelSubBtn-facturas" onclick="MartelaCoppel.switchCoppelSubTab('facturas')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'facturas' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
-          <span>🧾</span> 5.3 Facturas Serie C (${facturasLote.length})
+          <span>🧾</span> Facturas Serie C (${facturasLote.length})
         </button>
         <button id="coppelSubBtn-portal" onclick="MartelaCoppel.switchCoppelSubTab('portal')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'portal' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
-          <span>🌐</span> 5.4 Portal &amp; Ventana 5d (${subidasOk}/${facturasLote.length})
+          <span>🌐</span> Portal y Ventana 5d (${subidasOk}/${facturasLote.length})
         </button>
         <button id="coppelSubBtn-folios" onclick="MartelaCoppel.switchCoppelSubTab('folios')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${coppelSubTab === 'folios' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
-          <span>📋</span> 5.5 Folios CEDI Chofer (${foliosOk}/${facturasLote.length})
+          <span>📋</span> Folios CEDI Chofer (${foliosOk}/${facturasLote.length})
         </button>
       </div>
     `;
@@ -266,65 +266,46 @@ window.MartelaCoppel = (function() {
       ${commandBarHtml}
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">5.1 Ingesta de Archivo Portal Coppel &amp; Despiece por 3 CEDIS Metropolitanos</h2>
-          <p class="text-xs text-slate-400">Consolidación A-Z desde archivo multi-semana hacia Izcalli (B30014), Iztapalapa (B30011) e Ixtapaluca (B30015).</p>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Ingesta Portal Coppel y Despiece por 3 CEDIS</h2>
+          <p class="text-xs text-slate-400">Consolidación A–Z hacia Izcalli (30014), Iztapalapa (30011) e Ixtapaluca (30015).</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="MartelaCoppel.openDirtyExcelCleanerModal()" class="btn btn-soft text-xs border-amber-500/40 text-amber-700 dark:text-amber-300 font-semibold" title="Ver cómo el sistema consolida el Excel multi-semana de Coppel y lo agrupa en 3 CEDIS">
-            <span>🧹</span> Consolidar Excel Coppel (${dirtyRows.length} filas)
+          <button onclick="MartelaCoppel.openDirtyExcelCleanerModal()" class="btn btn-soft text-xs font-semibold" title="Consolidar archivo multi-semana A-Z">
+            <span>🧹</span> Consolidar Excel (${dirtyRows.length})
           </button>
-          <button onclick="MartelaCoppel.openTotalesASurtirModal()" class="btn btn-soft text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-semibold" title="Ver resumen TOTALES A SURTIR para Almacén y Cliente N° SAE">
-            <span>📦</span> TOTALES A SURTIR (Almacén)
+          <button onclick="MartelaCoppel.openTotalesASurtirModal()" class="btn btn-soft text-xs font-semibold" title="Ver resumen TOTALES A SURTIR para Almacén">
+            <span>📦</span> Totales a Surtir
           </button>
-          <button onclick="MartelaCoppel.exportHojaTrabajoExcel('${activeOrder.order_id}')" class="btn btn-soft text-xs border-indigo-500/40 text-indigo-700 dark:text-indigo-300 font-semibold" title="Descargar Hoja de Trabajo H.T. multi-pestaña (.xlsx) con Izcalli, Iztapalapa, Ixtapaluca, SURTIDO y TOTALES A SURTIR">
-            <span>📑</span> Descargar H.T. Completa (.xlsx)
+          <button onclick="MartelaCoppel.exportHojaTrabajoExcel('${activeOrder.order_id}')" class="btn btn-soft text-xs font-semibold" title="Descargar Hoja de Trabajo H.T. (.xlsx)">
+            <span>📑</span> H.T. Completa (.xlsx)
           </button>
-          <button onclick="MartelaCoppel.openInitialFileWithPhotosModal('${activeOrder.order_id}')" class="btn btn-soft text-xs" title="Ver Archivo Inicial con Fotografías y Desglose por Modelo">
-            <span>📸</span> Archivo Inicial (con Fotos)
+          <button onclick="MartelaCoppel.openInitialFileWithPhotosModal('${activeOrder.order_id}')" class="btn btn-soft text-xs font-semibold">
+            <span>📸</span> Fotos SKU
           </button>
-          <button onclick="MartelaCoppel.exportLayoutExcel16Cols('${activeOrder.order_id}')" class="btn btn-soft text-xs" title="Descargar archivo Excel con 16 columnas oficiales">
-            <span>📊</span> Descargar Layout Oficial 16 Cols (.xlsx)
+          <button onclick="MartelaCoppel.exportLayoutExcel16Cols('${activeOrder.order_id}')" class="btn btn-soft text-xs font-semibold">
+            <span>📊</span> Layout 16 Cols (.xlsx)
           </button>
-          <button onclick="MartelaCoppel.openRemisionPdfModal('${activeOrder.order_id}', '${activeOrder.sucursales[0]?.tienda_id}')" class="btn btn-soft text-xs">
-            <span>📄</span> Imprimir Remisión con Sello (.pdf)
-          </button>
-          ${!isAssigned ? `
-            <button onclick="MartelaCoppel.assignPieces('${activeOrder.order_id}')" class="btn btn-gold text-xs font-bold" id="btnAssignPieces">
-              <span>⚡</span> Asignar 438 Sub-piezas Automáticamente
-            </button>
-          ` : !isDispatched ? `
-            <button onclick="MartelaCoppel.confirmAndDeduct('${activeOrder.order_id}')" class="btn bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md">
-              <span>🔒</span> Confirmar Despacho y Descontar Inventario
-            </button>
-            <button onclick="MartelaApp.switchTab('logistics')" class="btn btn-gold text-xs">
-              <span>🚚</span> Despachar a Ruta Logística PWA &amp; PLD
-            </button>
-          ` : `
-            <button onclick="MartelaApp.switchTab('logistics')" class="btn btn-gold text-xs">
-              <span>🚚</span> Despachar a Ruta Logística PWA &amp; PLD
-            </button>
-          `}
         </div>
       </div>
 
-      <!-- Zona Drag & Drop Coppel -->
-      <div class="panel p-5 mb-6 border-dashed border-2 border-slate-300 dark:border-slate-700 hover:border-amber-500/80 transition-all bg-slate-50/60 dark:bg-slate-900/40">
+      <!-- Zona Drag & Drop Coppel (Solo Archivo Real) -->
+      <div class="panel p-4 mb-5 border-dashed border-2 border-slate-300 dark:border-slate-700 hover:border-amber-500/80 transition-all bg-slate-50/60 dark:bg-slate-900/40">
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
           <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-xl flex-shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-lg flex-shrink-0">
               📂
             </div>
             <div>
               <div class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                Carga Semanal de Pedido Coppel (.xlsx / .csv)
+                Cargar Reporte de Pedidos Coppel (.xlsx / .csv)
               </div>
               <div class="text-[11px] text-slate-400">
-                Arrastra aquí el archivo descargado los miércoles del portal de proveedores de Coppel, o usa el archivo demo pre-cargado.
+                Selecciona tu archivo REPORTE-PEDIDOS-MUEBLES descargado del portal Coppel para consolidar el pedido.
               </div>
             </div>
           </div>
           
-          <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
+          <div class="flex items-center gap-2.5 w-full md:w-auto justify-end">
             <input 
               type="file" 
               id="coppelExcelFileInput" 
@@ -332,11 +313,8 @@ window.MartelaCoppel = (function() {
               class="hidden" 
               onchange="MartelaCoppel.handleFileSelect(event)" 
             />
-            <button onclick="document.getElementById('coppelExcelFileInput').click()" class="btn btn-soft text-xs py-2 px-3">
+            <button onclick="document.getElementById('coppelExcelFileInput').click()" class="btn btn-gold text-xs py-2 px-4 font-bold shadow-sm">
               <span>📎</span> Seleccionar Archivo (.xlsx)
-            </button>
-            <button onclick="MartelaCoppel.handleDemoFileLoad()" class="btn btn-gold text-xs py-2 px-3.5 shadow-sm" title="Simula la carga inmediata del archivo consolidado semanal con 26 sucursales">
-              <span>⚡</span> Cargar Archivo Demo Oficial Coppel (W46)
             </button>
           </div>
         </div>
@@ -410,15 +388,40 @@ window.MartelaCoppel = (function() {
             </div>
           </div>
 
-          <div class="flex items-center gap-4 bg-white dark:bg-slate-900 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div class="text-right">
-              <div class="text-[10px] uppercase font-bold text-slate-400">Conciliación de Despiece B2B</div>
-              <div class="text-base font-black text-slate-900 dark:text-white">
-                Solicitadas: <b>${activeOrder.total_piezas}</b> | Asignadas: <b class="${isAssigned ? 'text-emerald-500' : 'text-amber-500'}">${activeOrder.piezas_asignadas}</b>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-3 bg-white dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="text-right">
+                <div class="text-[10px] uppercase font-bold text-slate-400">Conciliación</div>
+                <div class="text-sm font-black text-slate-900 dark:text-white">
+                  <b>${activeOrder.piezas_asignadas}</b> / ${activeOrder.total_piezas} pzs
+                </div>
+              </div>
+              <div class="w-10 h-10 rounded-lg flex items-center justify-center text-xs font-black ${isAssigned ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">
+                ${matchPercentage}%
               </div>
             </div>
-            <div class="w-12 h-12 rounded-xl flex items-center justify-center text-sm font-black ${isAssigned ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">
-              ${matchPercentage}%
+
+            <!-- Acciones Principales del Flujo (Paso Siguiente Intuitivo) -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="MartelaCoppel.openRemisionPdfModal('${activeOrder.order_id}', '${activeOrder.sucursales[0]?.tienda_id}')" class="btn btn-soft text-xs">
+                <span>📄</span> Remisión PDF
+              </button>
+              ${!isAssigned ? `
+                <button onclick="MartelaCoppel.assignPieces('${activeOrder.order_id}')" class="btn btn-gold text-xs font-bold" id="btnAssignPieces">
+                  <span>⚡</span> Asignar 438 Sub-piezas Automáticamente
+                </button>
+              ` : !isDispatched ? `
+                <button onclick="MartelaCoppel.confirmAndDeduct('${activeOrder.order_id}')" class="btn bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md">
+                  <span>🔒</span> Confirmar Despacho y Descontar Inventario
+                </button>
+                <button onclick="MartelaApp.switchTab('logistics')" class="btn btn-gold text-xs">
+                  <span>🚚</span> Despachar a Ruta Logística
+                </button>
+              ` : `
+                <button onclick="MartelaApp.switchTab('logistics')" class="btn btn-gold text-xs font-bold">
+                  <span>🚚</span> Ir a Ruta Logística
+                </button>
+              `}
             </div>
           </div>
         </div>
@@ -2397,7 +2400,7 @@ window.MartelaCoppel = (function() {
     return `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div class="lg:col-span-5 panel p-5">
-          <div class="text-[11px] uppercase tracking-widest text-amber-600 font-bold mb-1">SUBMÓDULO 5.2 · MOTOR FIX COPPEL</div>
+          <div class="text-[11px] uppercase tracking-widest text-amber-600 font-bold mb-1">MOTOR FIX COPPEL</div>
           <h3 class="text-base font-black text-slate-900 dark:text-white mb-3">Fuentes Kitco + West Metal + DOF</h3>
           <form onsubmit="MartelaCoppel.saveCoppelFixFromForm(event)" class="space-y-3 text-xs">
             <div>
@@ -2469,7 +2472,7 @@ window.MartelaCoppel = (function() {
       <div class="panel overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-slate-50 dark:bg-slate-900/50">
           <div>
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">5.3 Lote de Facturación Masiva Serie C (${facturasLote.length} Facturas) &amp; Adenda Coppel</h3>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Facturación Masiva Serie C (${facturasLote.length} Facturas) y Adenda Coppel</h3>
             <p class="text-xs text-slate-400">Esquema 2 Oro (IVA 0%) · Uso CFDI G01/E01 · Total Lote: <b class="text-emerald-600">${money(totalImporte)}</b></p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -2650,7 +2653,7 @@ window.MartelaCoppel = (function() {
       <div class="panel overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-slate-50 dark:bg-slate-900/50">
           <div>
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">5.5 Hoja Digital de Control de Folios CEDI (Cero Facturas Extraviadas)</h3>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Hoja Digital de Control de Folios CEDI</h3>
             <p class="text-xs text-slate-400">Reemplaza la hoja manual de Elisa: vincula cada factura Serie C con el folio de contra-recibo capturado por el chofer en ventanilla.</p>
           </div>
           <div class="flex flex-wrap gap-2">
