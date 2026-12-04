@@ -479,7 +479,7 @@ window.MartelaLogistics = (function() {
         </div>
         <div class="flex justify-end gap-2">
           <button onclick="MartelaUI.closeModal()" class="btn btn-soft">Cerrar</button>
-          <button onclick="window.print()" class="btn btn-gold">🖨️ Imprimir Expediente PLD</button>
+          <button onclick="MartelaUI.printCurrentModalAsMartela('Expediente Digital Inmutable PLD', 'Evidencia Forense de Entrega y Sello de Seguridad', '${esc(stop.expediente_pld_folio)}', ['Chofer Custodio', 'Receptor Sucursal', 'Oficial Cumplimiento PLD'])" class="btn btn-gold">🖨️ Imprimir Expediente PLD</button>
         </div>
       </div>
     `;

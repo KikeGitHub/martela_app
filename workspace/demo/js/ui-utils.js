@@ -587,6 +587,29 @@ window.MartelaUI = (function() {
     .text-right { text-align: right; }
     .font-mono { font-family: monospace; }
     .font-bold { font-weight: 700; }
+    .font-black { font-weight: 900; }
+    .grid { display: grid; gap: 10px; }
+    .grid-cols-2, .md\\:grid-cols-2, .sm\\:grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .grid-cols-3, .md\\:grid-cols-3, .sm\\:grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-cols-4, .sm\\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .flex { display: flex; }
+    .justify-between { justify-content: space-between; }
+    .items-center { align-items: center; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .p-3, .p-3\\.5 { padding: 10px; }
+    .p-4, .p-5, .p-6 { padding: 12px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3, .mb-4 { margin-bottom: 12px; }
+    .rounded-xl, .rounded-2xl, .rounded-lg { border-radius: 6px; }
+    .border, .border-2 { border: 1px solid #cbd5e1; }
+    .border-dashed { border-style: dashed; }
+    .bg-slate-900, .bg-slate-950 { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1; }
+    .bg-slate-900 *, .bg-slate-950 * { color: #0f172a !important; }
+    .bg-slate-50, .bg-slate-100, .bg-slate-800 { background: #f8fafc !important; color: #0f172a !important; }
+    .hidden, .print\\:hidden { display: none !important; }
+    img { max-width: 90px; max-height: 90px; object-fit: contain; }
+    svg { max-width: 90px; max-height: 90px; }
     .signatures { display: grid; grid-template-columns: repeat(${Math.max(1, signatures.length)}, 1fr); gap: 24px; margin-top: 34px; page-break-inside: avoid; }
     .sig-box { text-align: center; }
     .sig-line { border-top: 1px solid #334155; padding-top: 5px; font-size: 10px; font-weight: 700; color: #334155; }
@@ -639,6 +662,34 @@ window.MartelaUI = (function() {
     }, 250);
   }
 
+  function printCurrentModalAsMartela(
+    title = 'Formato Oficial MARTELA',
+    subtitle = 'Documento de Control Interno',
+    folio = '',
+    signatures = ['Elaboró / Bóveda', 'Custodia / Entrega', 'Recibió / Conformidad']
+  ) {
+    const modalRoot = document.getElementById('modalRoot');
+    if (!modalRoot) return;
+    const sourceEl = modalRoot.querySelector('.space-y-4') || modalRoot;
+    const clone = sourceEl.cloneNode(true);
+
+    // Eliminar botones y barras de acciones para que el PDF salga 100% limpio
+    clone.querySelectorAll('button').forEach(btn => btn.remove());
+    clone.querySelectorAll('.max-h-96, .max-h-80, .max-h-72, .overflow-y-auto').forEach(el => {
+      el.classList.remove('max-h-96', 'max-h-80', 'max-h-72', 'overflow-y-auto');
+      el.style.maxHeight = 'none';
+      el.style.overflow = 'visible';
+    });
+
+    printMartelaDocument({
+      title,
+      subtitle,
+      folio,
+      bodyHtml: clone.innerHTML,
+      signatures
+    });
+  }
+
   return {
     money,
     grams,
@@ -663,6 +714,7 @@ window.MartelaUI = (function() {
     exportToExcel,
     numeroALetras,
     generateQRCodeSVG,
-    printMartelaDocument
+    printMartelaDocument,
+    printCurrentModalAsMartela
   };
 })();

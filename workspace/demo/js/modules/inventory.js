@@ -530,7 +530,7 @@ window.MartelaInventory = (function() {
           </button>
           <div class="flex gap-2">
             <button onclick="MartelaUI.closeModal()" class="btn btn-soft text-xs">Cerrar</button>
-            <button onclick="window.print()" class="btn btn-gold text-xs">🖨️ Enviar a Zebra ZT230</button>
+            <button onclick="MartelaUI.printCurrentModalAsMartela('Etiqueta Térmica de Sub-Pieza (Zebra ZT230)', 'Control Individual de Inventario en Bóveda', '${esc(p.piece_id)}', ['Pesó Bóveda', 'Verificó Calidad'])" class="btn btn-gold text-xs">🖨️ Enviar a Zebra ZT230</button>
           </div>
         </div>
       </div>
@@ -587,7 +587,7 @@ window.MartelaInventory = (function() {
             <div class="text-[11px] text-slate-400">Escaneo compatible con Handheld Zebra y smartphones PWA.</div>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="window.print()" class="btn btn-gold text-xs py-1.5 px-3">
+            <button onclick="MartelaUI.printCurrentModalAsMartela('Marbetes QR de Gavetas Físicas', 'Nomenclatura Estándar Rack-Nivel-Gaveta (Bóveda Central)', 'BOVEDA-QR', ['Almacén / Bóveda', 'Auditoría Inventario'])" class="btn btn-gold text-xs py-1.5 px-3">
               🖨️ Imprimir Marbetes
             </button>
           </div>

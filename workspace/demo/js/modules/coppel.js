@@ -1492,7 +1492,7 @@ window.MartelaCoppel = (function() {
 
         <div class="flex justify-end gap-2">
           <button onclick="MartelaUI.closeModal()" class="btn btn-soft">Cerrar</button>
-          <button onclick="window.print()" class="btn btn-gold">🖨️ Imprimir Remisión (.pdf)</button>
+          <button onclick="MartelaUI.printCurrentModalAsMartela('Remisión Oficial de Valores B2B', 'Hoja de Salida y Control de Sello Plástico', 'MARTELA B2B')" class="btn btn-gold">🖨️ Imprimir Remisión (.pdf)</button>
         </div>
       </div>
     `;
@@ -2148,7 +2148,7 @@ window.MartelaCoppel = (function() {
 
         <div class="flex justify-end gap-2">
           <button onclick="MartelaUI.closeModal()" class="btn btn-soft">Cerrar</button>
-          <button onclick="window.print()" class="btn btn-gold">🖨️ Imprimir Hoja de Remisión Oficial (.pdf)</button>
+          <button onclick="MartelaUI.printCurrentModalAsMartela('Hoja Oficial de Salida / Remisión Coppel', 'Remisión de Valores B2B · Despiece Físico', '${esc(s.sello_seguridad_bolsa || 'Z008340')}', ['Bóveda / Mesa Despiece', 'Custodia / Chofer Ruta', 'Sello y Firma Recepción'])" class="btn btn-gold">🖨️ Imprimir Hoja de Remisión Oficial (.pdf)</button>
         </div>
       </div>
     `;
@@ -2239,7 +2239,7 @@ window.MartelaCoppel = (function() {
             <div class="text-[11px] text-slate-300">Layout maestro para preparación física en Bóveda y validación de David Morales</div>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="window.print()" class="btn btn-gold text-xs py-1.5 px-3">
+            <button onclick="MartelaUI.printCurrentModalAsMartela('Archivo Inicial con Fotografías', 'Referencia Visual de Pedido Coppel B2B', '${esc(order.order_id)}', ['Preparó Bóveda', 'Verificó Calidad'])" class="btn btn-gold text-xs py-1.5 px-3">
               🖨️ Imprimir Archivo con Fotos
             </button>
           </div>

@@ -605,7 +605,7 @@ window.MartelaReception = (function() {
             Bitácora formal de trazabilidad para Taller Joyero y solicitud de Nota de Crédito.
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="window.print()" class="btn btn-soft text-xs py-1.5 px-3">
+            <button onclick="MartelaUI.printCurrentModalAsMartela('Bitácora de Taller Reparación y Mermas', 'Control de Calidad en Recepción de Valijas', '${esc(activeRec.guia_tracking)}', ['Inspección Calidad', 'Taller Joyero Interno', 'Autorizó Gerencia'])" class="btn btn-soft text-xs py-1.5 px-3">
               🖨️ Imprimir Hoja de Taller
             </button>
             <button onclick="MartelaUI.closeModal()" class="btn btn-gold text-xs py-1.5 px-4">
