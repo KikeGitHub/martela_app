@@ -45,6 +45,9 @@ class ApiFacade {
         !parsed.proveedores ||
         !parsed.recepciones_paqueteria ||
         !parsed.ubicaciones_gavetas ||
+        !parsed.coppel_cedis_receptores ||
+        !parsed.coppel_cedis_receptores.length ||
+        !parsed.coppel_facturas_lote ||
         !parsed.products_sku?.[0]?.sku_14
       ) {
         const seed = window.MartelaSeed ? window.MartelaSeed.getInitialData() : {};
@@ -53,6 +56,9 @@ class ApiFacade {
         if (!parsed.recepciones_paqueteria) parsed.recepciones_paqueteria = seed.recepciones_paqueteria || [];
         if (!parsed.inspecciones_calidad) parsed.inspecciones_calidad = seed.inspecciones_calidad || [];
         if (!parsed.ubicaciones_gavetas) parsed.ubicaciones_gavetas = seed.ubicaciones_gavetas || [];
+        if (!parsed.coppel_cedis_receptores || !parsed.coppel_cedis_receptores.length) parsed.coppel_cedis_receptores = seed.coppel_cedis_receptores || [];
+        if (!parsed.coppel_facturas_lote) parsed.coppel_facturas_lote = seed.coppel_facturas_lote || [];
+        if (!parsed.coppel_dirty_excel_raw) parsed.coppel_dirty_excel_raw = seed.coppel_dirty_excel_raw || [];
         if (!parsed.clientes_centros_logisticos) parsed.clientes_centros_logisticos = seed.clientes_centros_logisticos || [];
         if (!parsed.pld_evidencias_entrega) parsed.pld_evidencias_entrega = seed.pld_evidencias_entrega || [];
         if (!parsed.pwa_offline_queue) parsed.pwa_offline_queue = seed.pwa_offline_queue || [];
