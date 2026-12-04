@@ -2,8 +2,8 @@
 
 - **ID Documento**: SDD-MOD-002
 - **Módulo**: Recepción de Valijas Aduanales, Trazabilidad en Video y Semáforo de Calidad
-- **Versión**: 2.0 (Modal-First & Triaje Físico Reactivo)
-- **Estado**: Aprobado para Fase 3
+- **Versión**: 2.1 (Modal-First, Triaje Físico Reactivo y Bitácora PDF Tamaño Carta)
+- **Estado**: Aprobado y Verificado E2E
 - **ADR Relacionado**: [ADR-0001](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0001-sdop-hexagonal-bridge-architecture.md), [ADR-0002](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0002-modal-first-crud-ux-cognitive-load-reduction.md)
 
 ---
@@ -88,10 +88,13 @@ CREATE INDEX IF NOT EXISTS idx_recepciones_guia ON recepciones_paqueteria(guia_t
 ## 4. Arquitectura Frontend & Ergonomía para Operarios
 - **Modal CRUD `openNewReceptionModal`**: Registra nueva guía sin reemplazar la grilla de inspección de la pantalla. Botón con loading spinner.
 - **Modal de Video-Evidencia**: Reproduce el visor cenital continuo sin cortes (1080p a 60 FPS) vinculado a la guía de tracking para reclamaciones ante FedEx/Cometra.
-- **Botones Táctiles del Semáforo**:
-  - `+1 Aprobado (Verde)`: Micro-animación de pulso táctil.
-  - `+1 Reparación (Amarillo)`: Requiere nota técnica.
-  - `+1 Merma Fundición (Rojo)`: Descuenta tara y metalúrgico.
+- **Botones Táctiles del Semáforo (`bumpSemaphore`)**:
+  - `+1 Aprobado (Verde)`: Micro-animación de pulso táctil y habilitación a Báscula Digital.
+  - `+1 Reparación (Amarillo)`: Registra pieza en taller interno de engarce/soldadura.
+  - `+1 Merma Fundición (Rojo)`: Descuenta tara y canaliza a charola metalúrgica.
+- **Bitácora de Taller Reparación y Mermas (`openRepairMermaBreakdownModal`)**:
+  - Consolida las piezas enviadas a reparación y fundición por recepción e imprime el reporte oficial **MARTELA** en hoja **Tamaño Carta** (`printCurrentModalAsMartela`) con logo y bloque de 3 firmas.
+- **Cierre de Conciliación (`finalizeConciliation`)**: Sella el acta de apertura aduanal y habilita el pase a Bóveda.
 
 ---
 

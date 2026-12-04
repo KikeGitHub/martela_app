@@ -2,8 +2,8 @@
 
 - **ID Documento**: SDD-MOD-003
 - **Módulo**: Hardware Embebido (Báscula RS-232 / USB HID), Sub-piezas Milimétricas y Bóveda Jerárquica
-- **Versión**: 2.0 (Fast Weigh Terminal & Thermal Label Modal)
-- **Estado**: Aprobado para Fase 3
+- **Versión**: 2.1 (Fast Weigh Terminal, Marbetes QR de Gavetas y Formato Carta PDF)
+- **Estado**: Aprobado y Verificado E2E
 - **ADR Relacionado**: [ADR-0001](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0001-sdop-hexagonal-bridge-architecture.md), [ADR-0002](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0002-modal-first-crud-ux-cognitive-load-reduction.md)
 
 ---
@@ -82,7 +82,9 @@ CREATE INDEX IF NOT EXISTS idx_piezas_estatus ON piezas_inventario_individual(es
 - **Atajo `Enter ↵` Ergonomía de Operario**:
   - El operario coloca la pieza física, digita el peso o presiona `Enter` para grabar y disparar la impresión.
   - El botón exhibe estado loading (`Grabando & Imprimiendo...`) durante 200ms para evitar registros duplicados.
-- **Modal de Etiqueta Térmica Zebra/Epson**:
-  - Despliega código de barras EAN-128 / GTIN-14, serial único `PZ-2026-XXXX`, desglose tripartito (Bruto, Piedra CZ, Neto) y gaveta física asignada.
-- **Historial de Sesión Reactivo**: Grilla en tiempo real con las sub-piezas pesadas en el turno del operario.
+- **Modal de Etiqueta Térmica Zebra ZT230 (`openThermalLabelModal`)**:
+  - Despliega código de barras EAN-128 / GTIN-14, serial único `PZ-2026-XXXX`, desglose tripartito (Bruto, Piedra CZ, Neto) y gaveta física asignada, imprimible en plantilla oficial **MARTELA** (`printCurrentModalAsMartela`).
+- **Marbetes QR por Gaveta (`openGavetasQrModal`)**:
+  - Genera marbetes con código QR vectorial por rack/nivel/gaveta (`BOVEDA-R1-N2-G05`) listos para impresión en hoja **Tamaño Carta**.
+- **Exportación e Historial (`exportExcel`, `toggleSubTable`)**: Tabla expandible por SKU con seriales individuales disponibles/apartados y descarga a Excel.
 

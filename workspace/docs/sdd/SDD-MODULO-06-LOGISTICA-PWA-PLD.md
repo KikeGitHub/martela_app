@@ -2,8 +2,8 @@
 
 - **ID Documento**: SDD-MOD-006
 - **Módulo**: Aplicación Móvil PWA para Custodio/Chofer, Georreferenciación GPS, Sellos y Expediente Antilavado (PLD)
-- **Versión**: 2.0 (Mobile Ergonomics & Forensic Offline Dossier)
-- **Estado**: Aprobado para Fase 3
+- **Versión**: 3.0 (Configurador Inteligente de Ruta por Localidad, Drag & Drop + Vista Repartidor PWA)
+- **Estado**: Aprobado y Verificado E2E
 - **ADR Relacionado**: [ADR-0001](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0001-sdop-hexagonal-bridge-architecture.md), [ADR-0002](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0002-modal-first-crud-ux-cognitive-load-reduction.md)
 
 ---
@@ -74,14 +74,18 @@ CREATE INDEX IF NOT EXISTS idx_pld_folio ON pld_evidencias_entrega(folio_expedie
 
 ---
 
-## 4. Arquitectura Frontend & Modo PWA Offline-First
-- **Soporte Offline**: Almacena en `IndexedDB` / `localStorage` cuando el custodio entra en sótano o bóveda sin cobertura celular. Al recuperar red, sincroniza mediante `syncOffline()`.
-- **Canvas Táctil de Firma Digital**:
-  - Trazado suave con `pointerdown` / `pointermove` adaptado a pantallas móviles y lápices stylus.
-  - Validación de firma vacía (`isCanvasSigned`).
-- **Modal de Certificación PLD `abrirModalEntregaPld`**:
-  - Modal con botón de captura automática de GPS de alta precisión.
-  - Botón de confirmación con estado loading (`Certificando Firma y PLD...`).
-- **Modal de Auditoría Forense `openPldDossierModal`**:
-  - Muestra el sello digital UIF, coordenadas satelitales, firma estampada y hash SHA-256.
+## 4. Arquitectura Frontend: Configurador Inteligente y Vista Repartidor PWA
+El módulo se divide en 2 vistas operativas (`switchLogisticsTab`):
+
+1. **Configurar Ruta Inteligente (`renderRoutePlannerView`)**:
+   - **Selección de Origen (`setRouteOrigin`)**: Permite elegir el punto de salida (`BOVEDA_CDMX`, `CEDIS_IZCALLI`, `CEDIS_IZTAPALAPA`, `CEDIS_IXTAPALUCA`).
+   - **Trazado Geográfico Inteligente (`traceSmartRouteByLocality`)**: Calcula la ruta óptima mediante algoritmo de **Vecino Más Cercano** usando distancia Haversine (`haversineKm`) sobre coordenadas GPS reales de cada localidad, mostrando distancia por tramo (km), tiempo estimado (min) y resumen visual del itinerario.
+   - **Optimización por Ventana Horaria (`optimizeByOpeningHours`)**: Ordena paradas por horario de apertura de sucursal.
+   - **Edición Manual por Administrador**: Cada tarjeta de parada pendiente soporta **Drag & Drop** (`onStopDragStart`, `onStopDragOver`, `onStopDrop`) y botones destacados `▲ Subir` / `▼ Bajar` (`moveStopUp`, `moveStopDown`).
+
+2. **Vista Repartidor / Entrega PWA (`render`)**:
+   - **Simulador Offline-First (`toggleOfflineMode`, `syncOffline`)** y modo **Vista Móvil (`togglePhoneFrame`)**: Almacena entregas en `localStorage`/`IndexedDB` sin cobertura celular y sincroniza al recuperar red.
+   - **Geolocalización GPS (`captureBrowserGPS`)** y **Canvas Táctil de Firma Digital**: Trazado suave con `pointerdown` / `pointermove` y validación de firma no vacía (`isCanvasSigned`).
+   - **Certificación de Entrega PLD (`abrirModalEntregaPld`, `confirmarEntregaPld`)**: Valida folio de sello plástico, captura nombre de receptor, firma y genera hash SHA-256.
+   - **Expediente Digital Inmutable (`openPldDossierModal`)**: Muestra sello UIF, coordenadas satelitales, firma estampada y hash SHA-256 con impresión oficial **MARTELA** en hoja **Tamaño Carta** (`printCurrentModalAsMartela`).
 

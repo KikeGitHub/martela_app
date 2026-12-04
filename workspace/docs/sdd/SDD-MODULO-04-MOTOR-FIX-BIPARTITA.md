@@ -2,8 +2,8 @@
 
 - **ID Documento**: SDD-MOD-004
 - **Módulo**: Cotización Internacional de Metales Preciosos, Regla de Tarifa Máxima y Liquidación Bipartita
-- **Versión**: 2.0 (Dual Rates & Account Ledger)
-- **Estado**: Aprobado para Fase 3
+- **Versión**: 2.1 (Dual Rates, Simulador Bipartito y Account Ledger 24K)
+- **Estado**: Aprobado y Verificado E2E
 - **ADR Relacionado**: [ADR-0001](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0001-sdop-hexagonal-bridge-architecture.md), [ADR-0002](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0002-modal-first-crud-ux-cognitive-load-reduction.md)
 
 ---
@@ -74,6 +74,6 @@ $$\text{Total Martela} = \text{Costo M.O.} + \text{Costo Metal}$$
   - Permite recalcular el FIX de Hoy, FIX de Ayer y TC al instante con loading feedback.
 - **Modal de Maquila `openModalMaquila`**:
   - Registro de depósitos físicos de oro o débitos de entrega a 5 decimales con confirmación y auditoría PLD.
-- **Simulador Interactivo Bipartito**:
-  - Desglose visual en 2 renglones transparentes para el cliente.
+- **Simulador Interactivo Bipartito (`onSelectPhysicalPiece`, `onCalculateBipartite`)**:
+  - Desglose visual en 2 renglones transparentes (M.O. + Metal con Tarifa Máxima Fix) y débito simulado contra cuenta maquila (`debitSimulatedPieceFromMaquila`) con paginación de comparativos (`goToCompPage`).
 

@@ -2,8 +2,8 @@
 
 - **ID Documento**: SDD-MOD-005
 - **Módulo**: Asignación Física B2B por Sucursal / CEDIS, Layout MLS/Coppel y Remisión con Sello
-- **Versión**: 2.0 (Mass Breakdown & Official 16-Column Export)
-- **Estado**: Aprobado para Fase 3
+- **Versión**: 3.0 (3 Canales B2B, Ingesta Real Excel, 5 Sub-pestañas Coppel, Limpieza Segura y Formatos Carta PDF)
+- **Estado**: Aprobado y Verificado E2E
 - **ADR Relacionado**: [ADR-0001](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0001-sdop-hexagonal-bridge-architecture.md), [ADR-0002](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0002-modal-first-crud-ux-cognitive-load-reduction.md)
 
 ---
@@ -90,10 +90,34 @@ El generador SheetJS (`exportLayoutExcel16Cols`) exporta con exactitud matemáti
 
 ---
 
-## 4. Arquitectura Frontend & Modal-First
-- **Asignación Masiva Automatizada**: Botón `⚡ Ejecutar Despiece Masivo B2B` despieza 438 sub-piezas físicas con overlay de carga.
-- **Modal de Validación de Sello `openEditSealModal`**:
-  - Asigna y valida el folio del sello plástico inviolable (ej. `Z008340`) y el peso total en báscula de la valija antes de sellar.
-- **Modal de Remisión Oficial `openRemisionPdfModal`**:
-  - Despliega el formato oficial de Hoja de Salida para firma en mostrador con QR fiscal SAT vectorial y desglose en pesos y letras en formato CFDI.
+## 4. Arquitectura Frontend, 3 Canales B2B y Procesos Actualizados
+
+### A. 3 Canales de Distribución (`switchClientTab`)
+1. **Canal Coppel B2B (`renderCoppelTab`)** — Organizado en **5 sub-pestañas operativas** (`switchCoppelSubTab`):
+   - **Carga & 3 CEDIS (`carga`)**:
+     - **Ingesta Real de Excel (`processUploadedExcelFile`)**: Lee `REPORTE-PEDIDOS-MUEBLES.xlsx` con SheetJS, detecta pedidos mezclados y permite consolidar por pedido individual o consolidado completo (`openRealExcelOrderSelectorModal` / `applyCoppelOrderFromExcel`), mapeando bodegas hacia los 3 CEDIS Metropolitanos: **Izcalli (30014)**, **Iztapalapa (30011)** e **Ixtapaluca (30015)**.
+     - **Limpieza y Estado Vacío Seguro (`clearCoppelLoadedData`)**: Limpia el pedido cargado dejando la pantalla en estado limpio y deshabilita automáticamente todos los botones dependientes (`Consolidar Excel`, `Totales a Surtir`, `H.T. Completa`, `Fotos SKU`, `Layout 16 Cols`, `Remisión PDF`, `Confirmar Despacho`, `Despachar a Ruta`) hasta que exista un pedido activo.
+     - **Consolidación y Reportes Operativos**:
+       - `openDirtyExcelCleanerModal`: Limpieza y consolidación A–Z por orden o total.
+       - `openTotalesASurtirModal` / `printTotalesASurtirFormat`: Matriz de totales por SKU/CEDIS con impresión en formato oficial **MARTELA** Tamaño Carta.
+       - `exportHojaTrabajoExcel`: Descarga de H.T. completa `.xlsx`.
+       - `openInitialFileWithPhotosModal`: Archivo inicial con fotografías imprimible en formato **MARTELA** Tamaño Carta.
+     - **Despiece, Sellos y Despacho Real**:
+       - `assignPieces`: Asignación FIFO de sub-piezas físicas (`PZ-2026-XXXX`).
+       - `openEditSealModal`: Validación de folio de sello plástico inviolable y peso verificado.
+       - `confirmAndDeduct`: Descuenta inventario en bóveda, cambia estatus de piezas a `APARTADO_RUTA` y vincula el lote a Ruta Logística.
+       - `openRemisionPdfModal`: Remisión oficial por sucursal/pedido (con tolerancia cuando aún no hay piezas asignadas) imprimible en formato **MARTELA** Tamaño Carta.
+   - **Cotizador Fix 3 Fuentes (`renderCoppelCotizadorTab`)**: Compara Fix hoy/ayer, tipo de cambio y oro fino por kilataje (`saveCoppelFixFromForm`).
+   - **Facturas Serie C (`renderCoppelFacturasTab`)**: Genera/consulta adendas XML (`openAdendaXmlModal`) y paquete ZIP simulado Serie C (`downloadSerieCZipSimulation`).
+   - **Portal & Ventana 5d (`renderCoppelPortalTab`)**: Seguimiento de carga en portal de proveedores Coppel y vigencia de cita (`markInvoicePortalOk`, `exportFormatosCitasCoppel`).
+   - **Folios CEDI Chofer (`renderCoppelFoliosTab`)**: Captura de folio de recepción CEDI (`saveCediFolioInput`) y exportación de facturas a entregar (`exportFacturasAEntregarExcel`).
+2. **Canal Montepío Luz Saviñón / MLS (`renderMontepioTab`)**:
+   - Selección por centro (`MLS_CENTROS`), filtro por metal, selección de sub-piezas, cálculo de Oro Fino 24K / Margen 70%, exportación 16 columnas (`exportMlsLayout16Cols`), remisión PDF (`openMlsRemisionPdfModal`) y despacho (`confirmAndExecuteMlsDispatch`).
+3. **Canal Mayoristas & Boutiques (`renderWholesaleTab`)**:
+   - Carrito multi-SKU (`addWholesaleItemToCart`), margen configurable, confirmación de despacho (`confirmWholesaleOrderDispatch`) y remisión comercial PDF (`openWholesaleRemisionPdfModal`).
+
+### B. Motor Unificado de Impresión Tamaño Carta (`ui-utils.js`)
+- Todos los reportes PDF del sistema usan `MartelaUI.printMartelaDocument` y `MartelaUI.printCurrentModalAsMartela` con:
+  - `@page { size: letter portrait; margin: 6mm 8mm; }` + `body { padding: 10mm 12mm; }` para garantizar márgenes reales en cualquier impresora o PDF.
+  - `table-layout: auto`, encabezado oficial **MARTELA** con logo dorado y pie de 3 firmas sin encabezados duplicados.
 

@@ -2,8 +2,8 @@
 
 - **ID Documento**: SDD-MOD-001
 - **Módulo**: Catálogo Maestro, Equivalencias Internacionales y Descuento Paramétrico de Pedrería
-- **Versión**: 2.0 (Arquitectura Modal-First CRUD y Reducción Cognitiva)
-- **Estado**: Aprobado para Fase 3
+- **Versión**: 2.1 (Arquitectura Modal-First CRUD, Fotografía/Lightbox y Directorio de Proveedores)
+- **Estado**: Aprobado y Verificado E2E
 - **ADR Relacionado**: [ADR-0001](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0001-sdop-hexagonal-bridge-architecture.md), [ADR-0002](file:///c:/Users/kike2/OneDrive/Escritorio/FullStack%20Pojects/Martela/martela-app/workspace/docs/adr/ADR-0002-modal-first-crud-ux-cognitive-load-reduction.md)
 
 ---
@@ -114,9 +114,14 @@ CREATE INDEX IF NOT EXISTS idx_productos_modelo_martela ON productos_sku(modelo_
    - **Campos en Fila Doble**: SKU 14 con generador aleatorio `🎲 Generar 14 Dígitos`, Modelo Martela, Proveedor, Código Proveedor, Descripción, Metal/Ley, Tipo de Alhaja y Medida.
    - **Bloque de Descuento CZ**: Input directo con botones de atajo rápido de 1 solo clic (`[0.0000g]`, `[0.1800g]`, `[0.3600g]`, `[0.7200g]`, `[1.1200g]`).
    - **Cero Scroll**: Todo el formulario cabe al 100% en la pantalla de cualquier laptop o terminal de almacén.
-3. **Loading State Determinístico**:
+3. **Loading State Determinístico y Sub-pestañas**:
    - Al pulsar "Guardar", el botón se deshabilita y conmuta a spinner giratorio (`Guardando en Catálogo...`).
    - Al persistir, el modal se destruye, se emite un Toast verde y la tabla se actualiza sin recarga de página.
+4. **Funciones Complementarias Actualizadas**:
+   - **Visor Fotográfico (`openPhotoLightbox`)**: Ampliación de fotografía de alhaja con datos de kilataje, CZ y SKU GTIN-14.
+   - **Consulta de Existencias por SKU (`openStockModal`)**: Despliega en modal las sub-piezas físicas disponibles en bóveda (`PZ-2026-XXXX`).
+   - **Importación Masiva CZ (`openModalImportarCZ` / `processImportCz`)** y **Exportación Excel (`exportCatalogExcel`)**.
+   - **Directorio de Proveedores (`switchSubTab`)**: Pestaña dedicada por país de origen (China, Hong Kong, Italia, Turquía, México) con filtrado directo al catálogo.
 
 ---
 
