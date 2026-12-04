@@ -2068,8 +2068,17 @@ window.MartelaCoppel = (function() {
   async function openRemisionPdfModal(orderId, tiendaId) {
     const db = window.apiFacade._getDB();
     const order = db.coppel_orders.find(o => o.order_id === orderId) || db.coppel_orders[0];
+    if (!order || !order.sucursales?.length) {
+      window.MartelaUI.toast('No hay sucursales en el pedido actual para generar remisión', 'info');
+      return;
+    }
     const suc = order.sucursales.find(s => s.tienda_id === tiendaId) || order.sucursales[0];
-    const rows = await window.apiFacade.generateOfficial16ColExcelRows(orderId, suc.tienda_id);
+    let rows = [];
+    try {
+      rows = await window.apiFacade.generateOfficial16ColExcelRows(order.order_id, suc.tienda_id);
+    } catch (e) {
+      rows = [];
+    }
     const { money, esc } = window.MartelaUI;
 
     const totalBruto = rows.reduce((s, r) => s + Number(r['Peso Bruto']), 0);
@@ -2148,7 +2157,7 @@ window.MartelaCoppel = (function() {
 
         <div class="flex justify-end gap-2">
           <button onclick="MartelaUI.closeModal()" class="btn btn-soft">Cerrar</button>
-          <button onclick="MartelaUI.printCurrentModalAsMartela('Hoja Oficial de Salida / Remisión Coppel', 'Remisión de Valores B2B · Despiece Físico', '${esc(s.sello_seguridad_bolsa || 'Z008340')}', ['Bóveda / Mesa Despiece', 'Custodia / Chofer Ruta', 'Sello y Firma Recepción'])" class="btn btn-gold">🖨️ Imprimir Hoja de Remisión Oficial (.pdf)</button>
+          <button onclick="MartelaUI.printCurrentModalAsMartela('Hoja Oficial de Salida / Remisión Coppel', 'Remisión de Valores B2B · Despiece Físico', '${esc(suc.sello_seguridad_bolsa || 'Z008340')}', ['Bóveda / Mesa Despiece', 'Custodia / Chofer Ruta', 'Sello y Firma Recepción'])" class="btn btn-gold">🖨️ Imprimir Hoja de Remisión Oficial (.pdf)</button>
         </div>
       </div>
     `;

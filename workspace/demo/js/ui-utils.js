@@ -562,25 +562,25 @@ window.MartelaUI = (function() {
   <meta charset="UTF-8" />
   <title>MARTELA — ${esc(title)}</title>
   <style>
-    @page { size: letter portrait; margin: 14mm; }
-    * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; background: #ffffff; margin: 0; padding: 0; font-size: 11px; line-height: 1.4; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #b45309; padding-bottom: 10px; margin-bottom: 14px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand img { width: 46px; height: 46px; object-fit: contain; }
-    .brand-name { font-size: 20px; font-weight: 900; letter-spacing: 0.16em; color: #0f172a; margin: 0; }
+    @page { size: letter portrait; margin: 10mm 11mm; }
+    * { box-sizing: border-box; max-width: 100%; }
+    html, body { width: 100%; max-width: 100%; overflow-x: hidden; font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; background: #ffffff; margin: 0; padding: 0; font-size: 9.5px; line-height: 1.35; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #b45309; padding-bottom: 8px; margin-bottom: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 40px; height: 40px; object-fit: contain; }
+    .brand-name { font-size: 18px; font-weight: 900; letter-spacing: 0.14em; color: #0f172a; margin: 0; }
     .brand-name span { color: #d97706; }
-    .brand-sub { font-size: 9px; text-transform: uppercase; letter-spacing: 0.14em; color: #64748b; font-weight: 700; margin-top: 2px; }
-    .doc-box { text-align: right; }
-    .doc-title { font-size: 13px; font-weight: 800; text-transform: uppercase; color: #0f172a; margin: 0; }
-    .doc-sub { font-size: 10px; color: #475569; margin: 2px 0 0; }
-    .doc-folio { display: inline-block; margin-top: 4px; padding: 2px 8px; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; font-family: monospace; font-weight: 800; border-radius: 4px; font-size: 10px; }
-    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
-    .meta-item label { display: block; font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; }
-    .meta-item span { font-weight: 700; color: #0f172a; font-family: monospace; font-size: 11px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 10.5px; }
-    th { background: #1e293b; color: #ffffff; text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.05em; padding: 7px 8px; text-align: left; border: 1px solid #1e293b; }
-    td { padding: 6px 8px; border: 1px solid #cbd5e1; vertical-align: middle; }
+    .brand-sub { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.12em; color: #64748b; font-weight: 700; margin-top: 2px; }
+    .doc-box { text-align: right; max-width: 55%; }
+    .doc-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: #0f172a; margin: 0; }
+    .doc-sub { font-size: 9px; color: #475569; margin: 2px 0 0; }
+    .doc-folio { display: inline-block; margin-top: 3px; padding: 2px 7px; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; font-family: monospace; font-weight: 800; border-radius: 4px; font-size: 9.5px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 9px; margin-bottom: 10px; }
+    .meta-item label { display: block; font-size: 8px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    .meta-item span { font-weight: 700; color: #0f172a; font-family: monospace; font-size: 9.5px; word-break: break-word; }
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 12px; font-size: 8.2px; }
+    th { background: #1e293b; color: #ffffff; text-transform: uppercase; font-size: 7.5px; letter-spacing: 0.02em; padding: 5px 4px; text-align: left; border: 1px solid #1e293b; word-break: break-word; overflow-wrap: anywhere; }
+    td { padding: 4px 4px; border: 1px solid #cbd5e1; vertical-align: middle; word-break: break-word; overflow-wrap: anywhere; }
     tr:nth-child(even) td { background: #f8fafc; }
     tr { page-break-inside: avoid; }
     .text-center { text-align: center; }
@@ -675,10 +675,17 @@ window.MartelaUI = (function() {
 
     // Eliminar botones y barras de acciones para que el PDF salga 100% limpio
     clone.querySelectorAll('button').forEach(btn => btn.remove());
-    clone.querySelectorAll('.max-h-96, .max-h-80, .max-h-72, .overflow-y-auto').forEach(el => {
-      el.classList.remove('max-h-96', 'max-h-80', 'max-h-72', 'overflow-y-auto');
+    clone.querySelectorAll('.max-h-96, .max-h-80, .max-h-72, .max-h-64, .overflow-y-auto, .overflow-x-auto').forEach(el => {
+      el.classList.remove('max-h-96', 'max-h-80', 'max-h-72', 'max-h-64', 'overflow-y-auto', 'overflow-x-auto');
       el.style.maxHeight = 'none';
       el.style.overflow = 'visible';
+      el.style.width = '100%';
+    });
+    // Evitar doble membrete o doble bloque de firmas cuando el modal ya trae uno interno
+    clone.querySelectorAll('.border-b-2.border-slate-900, .border-t.border-slate-300.text-center').forEach(el => {
+      if (el.textContent.includes('MARTELA JOYERÍA FINA') || el.textContent.includes('Firma Bóveda') || el.textContent.includes('Entregado por Bóveda')) {
+        el.remove();
+      }
     });
 
     printMartelaDocument({
