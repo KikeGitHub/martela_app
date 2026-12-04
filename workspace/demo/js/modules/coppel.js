@@ -307,27 +307,6 @@ window.MartelaCoppel = (function() {
         </div>
       </div>
 
-      <!-- Regla de los 3 CEDIS Metropolitanos -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
-        ${cedisList.map(c => {
-          const countTiendas = activeOrder.sucursales.filter(s => (s.cedis_receptor || s.cedis) === c.id_cedi).length;
-          const isSelected = coppelCediFilter === c.id_cedi;
-          return `
-            <button type="button" onclick="MartelaCoppel.setCoppelCediFilter('${isSelected ? '' : c.id_cedi}')" class="panel p-3.5 text-left transition border-l-4 ${isSelected ? 'border-amber-500 ring-2 ring-amber-500/40 bg-amber-50/40 dark:bg-amber-950/20' : 'border-slate-500 hover:border-amber-400'}">
-              <div class="flex justify-between items-center mb-1">
-                <span class="font-mono font-black text-xs text-slate-900 dark:text-white">${esc(c.id_cedi)} · ${esc(c.codigo_cedi)} (${esc(c.alias_corto)})</span>
-                ${c.recibe_devoluciones ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">♻️ Recibe Garantías</span>' : '<span class="text-[10px] text-slate-400">Solo Entregas</span>'}
-              </div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(c.direccion)}</div>
-              <div class="mt-2 flex justify-between items-center text-[11px] font-mono">
-                <span class="font-bold text-amber-600 dark:text-amber-400">${countTiendas} tiendas consolidadas</span>
-                <span class="text-slate-400">${isSelected ? '✓ Filtrado' : 'Clic para filtrar'}</span>
-              </div>
-            </button>
-          `;
-        }).join('')}
-      </div>
-
       <!-- Zona Drag & Drop Coppel -->
       <div class="panel p-5 mb-6 border-dashed border-2 border-slate-300 dark:border-slate-700 hover:border-amber-500/80 transition-all bg-slate-50/60 dark:bg-slate-900/40">
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -380,7 +359,7 @@ window.MartelaCoppel = (function() {
           <div class="text-2xl font-black text-slate-900 dark:text-white mt-1">
             ${activeOrder.total_piezas || 438} <span class="text-xs font-normal text-slate-400">pzs</span>
           </div>
-          <div class="text-[10px] text-slate-400 mt-0.5">26 Centros Logísticos</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${activeOrder.sucursales.length} Centros Logísticos</div>
         </div>
 
         <div class="panel p-4 bg-slate-50/70 dark:bg-slate-900/60">
@@ -443,6 +422,27 @@ window.MartelaCoppel = (function() {
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Regla de los 3 CEDIS Metropolitanos (Filtro directo sobre la Mesa de Despiece) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+        ${cedisList.map(c => {
+          const countTiendas = activeOrder.sucursales.filter(s => (s.cedis_receptor || s.cedis) === c.id_cedi).length;
+          const isSelected = coppelCediFilter === c.id_cedi;
+          return `
+            <button type="button" onclick="MartelaCoppel.setCoppelCediFilter('${isSelected ? '' : c.id_cedi}')" class="panel p-3.5 text-left transition border-l-4 ${isSelected ? 'border-amber-500 ring-2 ring-amber-500/40 bg-amber-50/40 dark:bg-amber-950/20' : 'border-slate-500 hover:border-amber-400'}">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-mono font-black text-xs text-slate-900 dark:text-white">${esc(c.id_cedi)} · ${esc(c.codigo_cedi)} (${esc(c.alias_corto)})</span>
+                ${c.recibe_devoluciones ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">♻️ Recibe Garantías</span>' : '<span class="text-[10px] text-slate-400">Solo Entregas</span>'}
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(c.direccion)}</div>
+              <div class="mt-2 flex justify-between items-center text-[11px] font-mono">
+                <span class="font-bold text-amber-600 dark:text-amber-400">${countTiendas} tiendas consolidadas</span>
+                <span class="text-slate-400">${isSelected ? '✓ Filtrado' : 'Clic para filtrar'}</span>
+              </div>
+            </button>
+          `;
+        }).join('')}
       </div>
 
       <!-- Tabla Coppel con Acordeón por Centro Logístico -->
