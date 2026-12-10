@@ -2440,23 +2440,53 @@ class ApiFacade {
 
     // ENLACE DIRECTO A MÓDULO 2 (Recepción y Calidad con David Morales)
     if (!db.recepciones_paqueteria) db.recepciones_paqueteria = [];
+    if (!db.inspecciones_calidad) db.inspecciones_calidad = [];
     const tracking = order.guia_tracking || `FDX-IMP-${order.id_oc}`;
-    let rec = db.recepciones_paqueteria.find(r => r.guia_tracking === tracking);
+    let rec = db.recepciones_paqueteria.find(r => r.guia_tracking === tracking || r.folio_oc_origen === order.folio_oc);
     if (!rec) {
+      const nextId = (db.recepciones_paqueteria.reduce((m, r) => Math.max(m, r.id_recepcion || 0), 100) || 100) + 1;
+      const prov = (db.proveedores || []).find(p => Number(p.id) === Number(order.id_proveedor));
+      const logRec = (db.compras_logistica_importacion || []).find(l => Number(l.id_oc) === Number(order.id_oc));
       rec = {
-        id_recepcion: db.recepciones_paqueteria.length + 101,
-        guia_tracking: tracking,
+        id_recepcion: nextId,
+        folio_recepcion: `REC-2026-0${nextId}`,
+        paqueteria: logRec?.paqueteria || 'FedEx International Priority',
+        guia_tracking: logRec?.guia_tracking || tracking,
         id_proveedor: order.id_proveedor,
-        proveedor_nombre: order.proveedor_nombre,
+        proveedor_nombre: order.proveedor_nombre || prov?.razon_social || 'Proveedor Internacional',
+        pais_origen: prov?.pais_origen || 'IMPORTACIÓN',
         folio_oc_origen: order.folio_oc,
         total_bultos: 1,
-        peso_bruto_paquete_g: order.peso_packing_total_g || order.peso_oro_teorico_total_g,
+        peso_bruto_paquete_g: +(order.peso_packing_total_g || order.peso_oro_teorico_total_g || 500).toFixed(2),
         url_video_evidencia: "https://storage.martela.com.mx/evidence/reception-valija-import.mp4",
-        estatus: "PENDIENTE_REVISION",
-        observaciones: `Valija internacional arribada de ${order.proveedor_nombre} (Orden ${order.folio_oc}). Enlace automático desde Compras. Listo para desempaque y semáforo de calidad.`,
-        fecha_llegada: new Date().toLocaleString('es-MX', { hour12: false })
+        responsable_recepcion: 'David Morales (Almacén y Control)',
+        estatus: "EN_REVISION",
+        observaciones: `Valija internacional arribada de ${order.proveedor_nombre || prov?.razon_social} (Orden ${order.folio_oc}). Enlace automático desde Compras. Listo para desempaque y semáforo de calidad.`,
+        fecha_llegada: new Date().toISOString().slice(0, 19).replace('T', ' ')
       };
       db.recepciones_paqueteria.unshift(rec);
+
+      const ocLines = (db.orden_compra_lineas || []).filter(l => Number(l.id_oc) === Number(order.id_oc));
+      let nextInspId = (db.inspecciones_calidad.reduce((m, i) => Math.max(m, i.id_inspeccion || 0), 0) || 0) + 1;
+      ocLines.forEach(line => {
+        const prod = (db.products_sku || []).find(p =>
+          p.sku === line.sku ||
+          p.modelo_proveedor === line.modelo_proveedor
+        );
+        db.inspecciones_calidad.push({
+          id_inspeccion: nextInspId++,
+          id_recepcion: nextId,
+          sku: prod?.sku || line.sku || line.modelo_proveedor,
+          sku_14: prod?.sku_14 || line.sku_14 || '07502278200000',
+          modelo_martela: prod?.modelo_martela || line.modelo_proveedor,
+          descripcion: prod?.descripcion || line.descripcion || 'Alhaja de importación',
+          piezas_recibidas: Math.max(1, parseInt(line.cantidad_piezas || 1, 10)),
+          piezas_aprobadas: 0,
+          piezas_reparacion_interna: 0,
+          piezas_merma_fundicion: 0,
+          observaciones_tecnicas: `Origen ${order.folio_oc} · En conteo en Mesa de Control de Calidad`
+        });
+      });
     }
 
     this._saveDB(db);
