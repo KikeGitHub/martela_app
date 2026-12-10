@@ -1033,8 +1033,8 @@ window.MartelaPurchases = (function() {
 
     const html = `
       <form onsubmit="MartelaPurchases.handleSaveNewOc(event)" class="space-y-4 text-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-8">
             <label class="block font-semibold text-slate-500 mb-1">Fabricante Internacional:</label>
             <select name="id_proveedor" id="newOcProvSelect" required class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold">
               ${suppliers.map(p => `
@@ -1043,14 +1043,9 @@ window.MartelaPurchases = (function() {
             </select>
           </div>
 
-          <div>
+          <div class="sm:col-span-4">
             <label class="block font-semibold text-slate-500 mb-1">Fecha Promesa de Entrega:</label>
             <input type="date" name="fecha_promesa" required value="2026-12-15" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
-          </div>
-
-          <div>
-            <label class="block font-semibold text-slate-500 mb-1">Notas / Colección:</label>
-            <input type="text" name="notas" value="Colección Temporada Navideña Joyería Fina" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
           </div>
         </div>
 
@@ -1128,6 +1123,11 @@ window.MartelaPurchases = (function() {
               </tbody>
             </table>
           </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-500 mb-1">Notas / Colección:</label>
+          <textarea name="notas" rows="2" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 resize-y" placeholder="Especifica temporada, colección o instrucciones especiales de fabricación...">Colección Temporada Navideña Joyería Fina</textarea>
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
