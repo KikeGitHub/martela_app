@@ -1062,27 +1062,124 @@ window.MartelaPurchases = (function() {
     `;
   }
 
+  function updateNewOcLinesCountBadge() {
+    const tbody = document.getElementById('newOcLinesBody');
+    const provId = document.getElementById('newOcProvSelect')?.value;
+    const db = window.apiFacade._getDB();
+    const catalogCount = (db.products_sku || []).filter(p => Number(p.id_proveedor) === Number(provId)).length;
+    const lineCount = tbody ? tbody.querySelectorAll('tr.new-oc-line-row').length : 0;
+    const badge = document.getElementById('newOcCatalogCount');
+    if (badge) {
+      badge.textContent = `${lineCount} en OC · ${catalogCount} en catálogo del fabricante`;
+    }
+  }
+
+  function filterNewOcCatalogProducts(query = '') {
+    const provId = document.getElementById('newOcProvSelect')?.value;
+    const resultsBox = document.getElementById('newOcSearchResults');
+    if (!resultsBox) return;
+
+    const q = (query || '').trim().toLowerCase();
+    const db = window.apiFacade._getDB();
+    const supplierProducts = (db.products_sku || []).filter(p => Number(p.id_proveedor) === Number(provId));
+
+    if (!q) {
+      resultsBox.classList.add('hidden');
+      resultsBox.innerHTML = '';
+      return;
+    }
+
+    const matches = supplierProducts.filter(p =>
+      (p.modelo_proveedor || '').toLowerCase().includes(q) ||
+      (p.modelo_martela || '').toLowerCase().includes(q) ||
+      (p.descripcion || '').toLowerCase().includes(q) ||
+      (p.sku_14 || '').toLowerCase().includes(q)
+    ).slice(0, 12);
+
+    resultsBox.classList.remove('hidden');
+    if (!matches.length) {
+      resultsBox.innerHTML = `
+        <div class="p-3 text-center text-slate-500 text-xs">
+          No se encontraron productos de este fabricante con "${esc(query)}". Puedes usar <b>＋ Partida Manual</b>.
+        </div>
+      `;
+      return;
+    }
+
+    resultsBox.innerHTML = matches.map(p => {
+      const kil = p.quilataje || (p.metal_tipo === 'PLATA_925' ? 'PLATA_925' : p.metal_tipo === 'ORO_10K' ? '10K' : p.metal_tipo === 'ORO_18K' ? '18K' : '14K');
+      return `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 hover:bg-amber-50 dark:hover:bg-amber-950/30 border-b border-slate-100 dark:border-slate-800 last:border-b-0">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-bold text-slate-900 dark:text-white">${esc(p.modelo_proveedor || p.modelo_martela)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">${esc(kil)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 truncate">${esc(p.descripcion)}</div>
+          </div>
+          <button type="button" onclick="MartelaPurchases.addCatalogProductToNewOc('${esc(p.sku)}')" class="btn btn-gold py-1 px-2.5 text-[11px] font-bold flex-shrink-0">
+            ＋ Agregar
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function addCatalogProductToNewOc(sku) {
+    const db = window.apiFacade._getDB();
+    const product = (db.products_sku || []).find(p => p.sku === sku);
+    const tbody = document.getElementById('newOcLinesBody');
+    if (!product || !tbody) return;
+
+    const existingRow = Array.from(tbody.querySelectorAll('tr.new-oc-line-row')).find(row => {
+      const mod = row.querySelector('[data-field="modelo_proveedor"]')?.value.trim();
+      return mod && mod === (product.modelo_proveedor || '');
+    });
+
+    if (existingRow) {
+      const qtyInput = existingRow.querySelector('[data-field="cantidad_piezas"]');
+      if (qtyInput) qtyInput.value = parseInt(qtyInput.value || '0', 10) + 50;
+      window.MartelaUI.toast(`Cantidad incrementada para ${product.modelo_proveedor}.`, 'info');
+    } else {
+      tbody.insertAdjacentHTML('beforeend', buildNewOcLineRowHtml(product));
+      window.MartelaUI.toast(`Producto ${product.modelo_proveedor} agregado a la OC.`, 'success');
+    }
+
+    const searchInput = document.getElementById('newOcProductSearch');
+    const resultsBox = document.getElementById('newOcSearchResults');
+    if (searchInput) searchInput.value = '';
+    if (resultsBox) {
+      resultsBox.classList.add('hidden');
+      resultsBox.innerHTML = '';
+    }
+    updateNewOcLinesCountBadge();
+  }
+
   function onNewOcSupplierChange(idProv) {
     const db = window.apiFacade._getDB();
     const products = (db.products_sku || []).filter(p => Number(p.id_proveedor) === Number(idProv));
     const tbody = document.getElementById('newOcLinesBody');
-    const countBadge = document.getElementById('newOcCatalogCount');
-    if (countBadge) {
-      countBadge.textContent = products.length
-        ? `${products.length} ${products.length === 1 ? 'producto' : 'productos'} del fabricante`
-        : 'Sin catálogo previo (captura manual)';
+    const searchInput = document.getElementById('newOcProductSearch');
+    const resultsBox = document.getElementById('newOcSearchResults');
+    if (searchInput) searchInput.value = '';
+    if (resultsBox) {
+      resultsBox.classList.add('hidden');
+      resultsBox.innerHTML = '';
     }
     if (tbody) {
-      tbody.innerHTML = products.length
-        ? products.map(p => buildNewOcLineRowHtml(p)).join('')
+      const initialSample = products.slice(0, 2);
+      tbody.innerHTML = initialSample.length
+        ? initialSample.map(p => buildNewOcLineRowHtml(p)).join('')
         : buildNewOcLineRowHtml(null);
     }
+    updateNewOcLinesCountBadge();
   }
 
   function addNewOcLineRow() {
     const tbody = document.getElementById('newOcLinesBody');
     if (!tbody) return;
     tbody.insertAdjacentHTML('beforeend', buildNewOcLineRowHtml(null));
+    updateNewOcLinesCountBadge();
   }
 
   function removeNewOcLineRow(btn) {
@@ -1094,6 +1191,7 @@ window.MartelaPurchases = (function() {
       return;
     }
     btn.closest('tr')?.remove();
+    updateNewOcLinesCountBadge();
   }
 
   function openNewOcModal() {
@@ -1101,9 +1199,10 @@ window.MartelaPurchases = (function() {
     const suppliers = db.proveedores || [];
     const defaultProvId = suppliers[0]?.id || 1;
     const defaultProducts = (db.products_sku || []).filter(p => Number(p.id_proveedor) === Number(defaultProvId));
+    const initialRows = defaultProducts.slice(0, 2);
 
     const html = `
-      <form onsubmit="MartelaPurchases.handleSaveNewOc(event)" class="space-y-4 text-xs">
+      <form onsubmit="MartelaPurchases.handleSaveNewOc(event)" class="space-y-3 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div class="sm:col-span-8">
             <label class="block font-semibold text-slate-500 mb-1">Fabricante Internacional:</label>
@@ -1120,24 +1219,36 @@ window.MartelaPurchases = (function() {
           </div>
         </div>
 
-        <div class="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-800 dark:text-amber-300 text-[11px]">
+        <div class="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-800 dark:text-amber-300 text-[11px]">
           <b>Peculiaridad Joyera:</b> La OC se emite con Cantidad, Gramos Teóricos y Costo de Mano de Obra (M.O.). El precio del oro no se fija aquí, sino al auditar el packing list y congelar el Fix.
         </div>
 
-        <div class="border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-3 bg-slate-50/50 dark:bg-slate-900/50">
+        <div class="border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2.5 bg-slate-50/50 dark:bg-slate-900/50">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div class="flex items-center gap-2">
               <span class="font-bold text-slate-800 dark:text-slate-200">Partidas de la Orden de Compra:</span>
               <span id="newOcCatalogCount" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
-                ${defaultProducts.length ? `${defaultProducts.length} ${defaultProducts.length === 1 ? 'producto' : 'productos'} del fabricante` : 'Sin catálogo previo'}
+                ${initialRows.length || 1} en OC · ${defaultProducts.length} en catálogo del fabricante
               </span>
             </div>
             <button type="button" onclick="MartelaPurchases.addNewOcLineRow()" class="btn btn-soft py-1 px-2.5 text-[11px] font-bold">
-              ＋ Agregar Partida
+              ＋ Partida Manual
             </button>
           </div>
 
-          <div class="overflow-x-auto max-h-60 overflow-y-auto">
+          <!-- Buscador de productos del fabricante -->
+          <div class="relative">
+            <input
+              type="text"
+              id="newOcProductSearch"
+              oninput="MartelaPurchases.filterNewOcCatalogProducts(this.value)"
+              placeholder="🔍 Buscar producto del fabricante por modelo, descripción o SKU para agregarlo..."
+              class="w-full p-2 pl-3 rounded-lg border border-amber-400/60 dark:border-amber-600/50 bg-white dark:bg-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+            <div id="newOcSearchResults" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl"></div>
+          </div>
+
+          <div class="overflow-x-auto max-h-48 overflow-y-auto">
             <table class="w-full text-left text-xs font-mono" id="newOcLinesTable">
               <thead class="bg-slate-200 dark:bg-slate-800 text-slate-600 uppercase text-[10px] sticky top-0">
                 <tr>
@@ -1151,11 +1262,11 @@ window.MartelaPurchases = (function() {
                 </tr>
               </thead>
               <tbody id="newOcLinesBody" class="divide-y divide-slate-200 dark:divide-slate-800">
-                ${(defaultProducts.length ? defaultProducts.map(p => buildNewOcLineRowHtml(p)).join('') : buildNewOcLineRowHtml(null))}
+                ${(initialRows.length ? initialRows.map(p => buildNewOcLineRowHtml(p)).join('') : buildNewOcLineRowHtml(null))}
               </tbody>
             </table>
           </div>
-          <div class="text-[11px] text-slate-400">* Los modelos nuevos que agregues se pre-registran automáticamente en el Catálogo Maestro.</div>
+          <div class="text-[11px] text-slate-400">* Los modelos nuevos que agregues manualmente se pre-registran automáticamente en el Catálogo Maestro.</div>
         </div>
 
         <div>
@@ -1654,6 +1765,8 @@ window.MartelaPurchases = (function() {
     notifyArrival,
     openNewOcModal,
     onNewOcSupplierChange,
+    filterNewOcCatalogProducts,
+    addCatalogProductToNewOc,
     addNewOcLineRow,
     removeNewOcLineRow,
     handleSaveNewOc,
