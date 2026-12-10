@@ -1026,17 +1026,88 @@ window.MartelaPurchases = (function() {
   // MODALES: NUEVA OC, PAGO Y NOTA DE CRÉDITO
   // =========================================================================
 
+  function buildNewOcLineRowHtml(item = null) {
+    const kil = item?.quilataje || (item?.metal_tipo === 'PLATA_925' ? 'PLATA_925' : item?.metal_tipo === 'ORO_10K' ? '10K' : item?.metal_tipo === 'ORO_18K' ? '18K' : '14K');
+    const pesoEst = item ? (item.peso_piedra_cz > 0 ? (2.20 + Number(item.peso_piedra_cz)).toFixed(2) : '3.10') : '2.50';
+    const moUsd = item ? Math.max(5, Number(item.costo_mo_base || 180) / 18).toFixed(2) : '12.00';
+    return `
+      <tr class="new-oc-line-row">
+        <td class="p-1.5">
+          <input type="text" data-field="modelo_proveedor" value="${esc(item?.modelo_proveedor || '')}" placeholder="Ej. LOTUS-01" required class="w-full p-1.5 border rounded font-bold bg-white dark:bg-slate-900" />
+        </td>
+        <td class="p-1.5">
+          <input type="text" data-field="descripcion" value="${esc(item?.descripcion || '')}" placeholder="Descripción de la alhaja" required class="w-full p-1.5 border rounded bg-white dark:bg-slate-900" />
+        </td>
+        <td class="p-1.5">
+          <select data-field="kilataje" class="p-1.5 border rounded font-bold bg-white dark:bg-slate-900">
+            <option value="10K" ${kil === '10K' ? 'selected' : ''}>10K</option>
+            <option value="14K" ${kil === '14K' ? 'selected' : ''}>14K</option>
+            <option value="18K" ${kil === '18K' ? 'selected' : ''}>18K</option>
+            <option value="PLATA_925" ${kil === 'PLATA_925' ? 'selected' : ''}>Plata .925</option>
+          </select>
+        </td>
+        <td class="p-1.5 text-center">
+          <input type="number" data-field="cantidad_piezas" value="50" min="1" required class="w-16 p-1.5 border rounded text-center font-bold bg-white dark:bg-slate-900" />
+        </td>
+        <td class="p-1.5 text-right">
+          <input type="number" data-field="peso_teorico_unitario_g" value="${pesoEst}" step="0.01" min="0.1" required class="w-20 p-1.5 border rounded text-right font-bold bg-white dark:bg-slate-900" />
+        </td>
+        <td class="p-1.5 text-right">
+          <input type="number" data-field="costo_mo_unitario" value="${moUsd}" step="0.01" min="0.1" required class="w-20 p-1.5 border rounded text-right font-bold text-emerald-600 bg-white dark:bg-slate-900" />
+        </td>
+        <td class="p-1.5 text-center">
+          <button type="button" onclick="MartelaPurchases.removeNewOcLineRow(this)" class="px-2 py-1 rounded text-rose-500 hover:bg-rose-500/10 font-bold" title="Quitar partida">✕</button>
+        </td>
+      </tr>
+    `;
+  }
+
+  function onNewOcSupplierChange(idProv) {
+    const db = window.apiFacade._getDB();
+    const products = (db.products_sku || []).filter(p => Number(p.id_proveedor) === Number(idProv));
+    const tbody = document.getElementById('newOcLinesBody');
+    const countBadge = document.getElementById('newOcCatalogCount');
+    if (countBadge) {
+      countBadge.textContent = products.length
+        ? `${products.length} ${products.length === 1 ? 'producto' : 'productos'} del fabricante`
+        : 'Sin catálogo previo (captura manual)';
+    }
+    if (tbody) {
+      tbody.innerHTML = products.length
+        ? products.map(p => buildNewOcLineRowHtml(p)).join('')
+        : buildNewOcLineRowHtml(null);
+    }
+  }
+
+  function addNewOcLineRow() {
+    const tbody = document.getElementById('newOcLinesBody');
+    if (!tbody) return;
+    tbody.insertAdjacentHTML('beforeend', buildNewOcLineRowHtml(null));
+  }
+
+  function removeNewOcLineRow(btn) {
+    const tbody = document.getElementById('newOcLinesBody');
+    if (!tbody) return;
+    const rows = tbody.querySelectorAll('tr.new-oc-line-row');
+    if (rows.length <= 1) {
+      window.MartelaUI.toast('La orden debe tener al menos una partida.', 'warning');
+      return;
+    }
+    btn.closest('tr')?.remove();
+  }
+
   function openNewOcModal() {
     const db = window.apiFacade._getDB();
     const suppliers = db.proveedores || [];
-    const products = db.products_sku || [];
+    const defaultProvId = suppliers[0]?.id || 1;
+    const defaultProducts = (db.products_sku || []).filter(p => Number(p.id_proveedor) === Number(defaultProvId));
 
     const html = `
       <form onsubmit="MartelaPurchases.handleSaveNewOc(event)" class="space-y-4 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div class="sm:col-span-8">
             <label class="block font-semibold text-slate-500 mb-1">Fabricante Internacional:</label>
-            <select name="id_proveedor" id="newOcProvSelect" required class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold">
+            <select name="id_proveedor" id="newOcProvSelect" onchange="MartelaPurchases.onNewOcSupplierChange(this.value)" required class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold">
               ${suppliers.map(p => `
                 <option value="${p.id}">${p.razon_social} (${p.pais_origen})</option>
               `).join('')}
@@ -1054,14 +1125,21 @@ window.MartelaPurchases = (function() {
         </div>
 
         <div class="border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-3 bg-slate-50/50 dark:bg-slate-900/50">
-          <div class="flex justify-between items-center">
-            <span class="font-bold text-slate-800 dark:text-slate-200">Partidas de la Orden de Compra:</span>
-            <span class="text-[11px] text-slate-400">* Los modelos nuevos se pre-registran automáticamente en el Catálogo Maestro</span>
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-800 dark:text-slate-200">Partidas de la Orden de Compra:</span>
+              <span id="newOcCatalogCount" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                ${defaultProducts.length ? `${defaultProducts.length} ${defaultProducts.length === 1 ? 'producto' : 'productos'} del fabricante` : 'Sin catálogo previo'}
+              </span>
+            </div>
+            <button type="button" onclick="MartelaPurchases.addNewOcLineRow()" class="btn btn-soft py-1 px-2.5 text-[11px] font-bold">
+              ＋ Agregar Partida
+            </button>
           </div>
 
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto max-h-60 overflow-y-auto">
             <table class="w-full text-left text-xs font-mono" id="newOcLinesTable">
-              <thead class="bg-slate-200 dark:bg-slate-800 text-slate-600 uppercase text-[10px]">
+              <thead class="bg-slate-200 dark:bg-slate-800 text-slate-600 uppercase text-[10px] sticky top-0">
                 <tr>
                   <th class="p-2">Modelo Proveedor</th>
                   <th class="p-2">Descripción</th>
@@ -1069,60 +1147,15 @@ window.MartelaPurchases = (function() {
                   <th class="p-2 text-center">Cant.</th>
                   <th class="p-2 text-right">Peso Teór. (g)</th>
                   <th class="p-2 text-right">M.O. ($ USD)</th>
+                  <th class="p-2 text-center"></th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-                <tr>
-                  <td class="p-2">
-                    <input type="text" name="line_mod_0" value="FF-9020-CZ" required class="w-full p-1 border rounded font-bold" />
-                  </td>
-                  <td class="p-2">
-                    <input type="text" name="line_desc_0" value="Anillo Solitario Circonia Suiza" required class="w-full p-1 border rounded" />
-                  </td>
-                  <td class="p-2">
-                    <select name="line_kil_0" class="p-1 border rounded font-bold">
-                      <option value="10K">10K</option>
-                      <option value="14K" selected>14K</option>
-                      <option value="PLATA_925">Plata .925</option>
-                    </select>
-                  </td>
-                  <td class="p-2 text-center">
-                    <input type="number" name="line_qty_0" value="100" min="1" required class="w-16 p-1 border rounded text-center font-bold" />
-                  </td>
-                  <td class="p-2 text-right">
-                    <input type="number" name="line_weight_0" value="2.35" step="0.01" min="0.1" required class="w-20 p-1 border rounded text-right font-bold" />
-                  </td>
-                  <td class="p-2 text-right">
-                    <input type="number" name="line_mo_0" value="11.50" step="0.01" min="0.1" required class="w-20 p-1 border rounded text-right font-bold text-emerald-600" />
-                  </td>
-                </tr>
-                <tr>
-                  <td class="p-2">
-                    <input type="text" name="line_mod_1" value="FF-CAD-FORZ" required class="w-full p-1 border rounded font-bold" />
-                  </td>
-                  <td class="p-2">
-                    <input type="text" name="line_desc_1" value="Cadena Forzada Diamantada 45cm" required class="w-full p-1 border rounded" />
-                  </td>
-                  <td class="p-2">
-                    <select name="line_kil_1" class="p-1 border rounded font-bold">
-                      <option value="10K">10K</option>
-                      <option value="14K" selected>14K</option>
-                      <option value="PLATA_925">Plata .925</option>
-                    </select>
-                  </td>
-                  <td class="p-2 text-center">
-                    <input type="number" name="line_qty_1" value="50" min="1" required class="w-16 p-1 border rounded text-center font-bold" />
-                  </td>
-                  <td class="p-2 text-right">
-                    <input type="number" name="line_weight_1" value="4.10" step="0.01" min="0.1" required class="w-20 p-1 border rounded text-right font-bold" />
-                  </td>
-                  <td class="p-2 text-right">
-                    <input type="number" name="line_mo_1" value="18.00" step="0.01" min="0.1" required class="w-20 p-1 border rounded text-right font-bold text-emerald-600" />
-                  </td>
-                </tr>
+              <tbody id="newOcLinesBody" class="divide-y divide-slate-200 dark:divide-slate-800">
+                ${(defaultProducts.length ? defaultProducts.map(p => buildNewOcLineRowHtml(p)).join('') : buildNewOcLineRowHtml(null))}
               </tbody>
             </table>
           </div>
+          <div class="text-[11px] text-slate-400">* Los modelos nuevos que agregues se pre-registran automáticamente en el Catálogo Maestro.</div>
         </div>
 
         <div>
@@ -1137,7 +1170,7 @@ window.MartelaPurchases = (function() {
       </form>
     `;
 
-    window.MartelaUI.openModal('Emitir Nueva Orden de Compra Internacional', html, 'max-w-3xl');
+    window.MartelaUI.openModal('Emitir Nueva Orden de Compra Internacional', html, 'max-w-4xl');
   }
 
   async function handleSaveNewOc(e) {
@@ -1147,24 +1180,20 @@ window.MartelaPurchases = (function() {
     const fechaPromesa = f.get('fecha_promesa');
     const notas = f.get('notas');
 
-    const lineas = [
-      {
-        modelo_proveedor: f.get('line_mod_0'),
-        descripcion: f.get('line_desc_0'),
-        kilataje: f.get('line_kil_0'),
-        cantidad_piezas: parseInt(f.get('line_qty_0'), 10),
-        peso_teorico_unitario_g: parseFloat(f.get('line_weight_0')),
-        costo_mo_unitario: parseFloat(f.get('line_mo_0'))
-      },
-      {
-        modelo_proveedor: f.get('line_mod_1'),
-        descripcion: f.get('line_desc_1'),
-        kilataje: f.get('line_kil_1'),
-        cantidad_piezas: parseInt(f.get('line_qty_1'), 10),
-        peso_teorico_unitario_g: parseFloat(f.get('line_weight_1')),
-        costo_mo_unitario: parseFloat(f.get('line_mo_1'))
-      }
-    ];
+    const rows = Array.from(document.querySelectorAll('#newOcLinesBody tr.new-oc-line-row'));
+    const lineas = rows.map(row => ({
+      modelo_proveedor: row.querySelector('[data-field="modelo_proveedor"]')?.value.trim() || '',
+      descripcion: row.querySelector('[data-field="descripcion"]')?.value.trim() || '',
+      kilataje: row.querySelector('[data-field="kilataje"]')?.value || '14K',
+      cantidad_piezas: parseInt(row.querySelector('[data-field="cantidad_piezas"]')?.value || '1', 10),
+      peso_teorico_unitario_g: parseFloat(row.querySelector('[data-field="peso_teorico_unitario_g"]')?.value || '1'),
+      costo_mo_unitario: parseFloat(row.querySelector('[data-field="costo_mo_unitario"]')?.value || '10')
+    })).filter(l => l.modelo_proveedor && l.descripcion);
+
+    if (!lineas.length) {
+      window.MartelaUI.toast('Agrega al menos una partida válida para emitir la OC.', 'warning');
+      return;
+    }
 
     await window.MartelaUI.withLoading('Registrando orden de compra y aplicando alta anticipada en catálogo...', async () => {
       try {
@@ -1624,6 +1653,9 @@ window.MartelaPurchases = (function() {
     saveLogistics,
     notifyArrival,
     openNewOcModal,
+    onNewOcSupplierChange,
+    addNewOcLineRow,
+    removeNewOcLineRow,
     handleSaveNewOc,
     openPaymentModal,
     handleSavePayment,
